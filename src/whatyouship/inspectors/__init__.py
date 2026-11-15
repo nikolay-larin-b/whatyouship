@@ -12,6 +12,7 @@ from whatyouship.inspectors.dmg import DmgInspector
 from whatyouship.inspectors.inno import InnoInspector
 from whatyouship.inspectors.inno_detection import is_inno_installer
 from whatyouship.inspectors.msi import MsiInspector
+from whatyouship.inspectors.rpm import RpmInspector
 from whatyouship.inspectors.nsis import NsisInspector
 from whatyouship.inspectors.nsis_detection import is_nsis_installer
 from whatyouship.inspectors.zip import ZipInspector
@@ -23,7 +24,7 @@ from whatyouship.paths import _default_cache_scope
 
 @_default_cache_scope
 def inspect_artifact(source_path: str | PathLike[str]) -> ReleaseArtifact:
-    """Inspect a directory, DMG, MSI, NSIS, Inno Setup, ZIP, or TAR artifact.
+    """Inspect a directory, DMG, MSI, RPM, NSIS, Inno Setup, ZIP, or TAR artifact.
 
     :param source_path: String or path-like release artifact path.
     :returns: Files contained in the artifact.
@@ -38,6 +39,8 @@ def inspect_artifact(source_path: str | PathLike[str]) -> ReleaseArtifact:
         return DirectoryInspector().inspect(artifact_path)
     if artifact_path.is_file() and artifact_path.suffix.lower() == ".msi":
         return MsiInspector().inspect(artifact_path)
+    if artifact_path.is_file() and artifact_path.suffix.lower() == ".rpm":
+        return RpmInspector().inspect(artifact_path)
     if artifact_path.is_file() and artifact_path.suffix.lower() == ".zip":
         return ZipInspector().inspect(artifact_path)
     if artifact_path.is_file() and artifact_path.name.lower().endswith(TAR_SUFFIXES):

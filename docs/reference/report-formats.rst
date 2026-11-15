@@ -34,7 +34,7 @@ An ``inspect`` report contains a full ``artifact`` object: ``source_path``,
 ``binary_diagnostics``, ``bundles``, ``symbolic_links``, and ``files``. Each
 file carries its path, size, SHA-256, nullable ``posix_mode``, and nullable binary object.
 ``posix_mode`` is an integer containing original POSIX permission bits when
-provided by the backend, currently TAR; other inputs use ``null``. This is an
+provided by the backend, currently TAR and RPM; other inputs use ``null``. This is an
 additive schema version 2 field. Binary data
 contains format, architectures, kind, versions, minimum OS, dependencies,
 runtime search paths, and nullable signature data. Binary objects also expose

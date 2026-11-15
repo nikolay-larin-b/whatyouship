@@ -17,6 +17,7 @@ CACHE_FORMAT_NAMESPACES: dict[str, tuple[str, ...]] = {
     "inno": ("inno",),
     "zip": ("zip",),
     "tar": ("tar",),
+    "rpm": ("rpm-rpm2archive",),
     "dmg": ("dmg", "dmg-7zip"),
 }
 

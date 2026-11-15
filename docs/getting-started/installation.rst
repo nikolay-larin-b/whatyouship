@@ -39,6 +39,10 @@ External tools
      - Inno Setup extraction
      - All
      - ``innoextract`` in ``PATH``
+   * - ``rpm2archive``
+     - RPM extraction
+     - Linux
+     - ``rpm2archive`` in ``PATH``
    * - ``hdiutil``
      - Native DMG handling
      - macOS
@@ -72,6 +76,11 @@ required tools.
 
 Common installation commands
 ----------------------------
+
+RPM extraction uses ``rpm2archive`` from the RPM project. On Fedora it is
+included in the ``rpm`` package and is normally already installed. Otherwise,
+install the distribution's ``rpm`` package and ensure ``rpm2archive`` is in
+``PATH``. No additional Python dependency is needed for RPM extraction.
 
 Install `7-Zip <https://www.7-zip.org/download.html>`_ from its official
 Windows packages, with ``brew install sevenzip`` on macOS, ``sudo apt install

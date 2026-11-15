@@ -11,6 +11,7 @@ build directory unless that directory itself is the release.
 
    $ whatyouship inspect dist/product.zip
    $ whatyouship inspect dist/product.tar.xz
+   $ whatyouship inspect dist/product.rpm
 
 Every regular file receives a relative path, size, and SHA-256 content hash.
 Recognized PE and Mach-O files add architecture, kind, version, dependency,

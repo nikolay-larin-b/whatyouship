@@ -38,6 +38,12 @@ SEVEN_ZIP = ExternalTool(
     linux_package="7zip",
     homebrew_formula="sevenzip",
 )
+RPM2ARCHIVE = ExternalTool(
+    name="rpm2archive",
+    executables=("rpm2archive",),
+    download_url="https://rpm.org/",
+    linux_package="rpm",
+)
 INNOEXTRACT = ExternalTool(
     name="innoextract",
     executables=("innoextract",),

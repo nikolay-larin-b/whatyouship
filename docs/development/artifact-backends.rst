@@ -30,6 +30,12 @@ Symbolic links are never materialized. Hard links are resolved only against
 regular archive members and copied as file contents. Original regular-file
 permission bits are applied to ``ArtifactFile.posix_mode``, not host files.
 
+``RpmInspector`` validates RPM magic and hashes the source package.
+``RpmExtractionCache`` converts RPM to uncompressed TAR with ``rpm2archive``
+and reuses ``TarExtractionCache`` safety and metadata handling under
+``rpm-rpm2archive/v1``. Conversion uses file-backed standard streams in a
+private temporary directory, without shell commands or package installation.
+
 ``DmgInspector`` selects ``MacOSDiskImage`` on macOS or the 7-Zip path on other
 hosts. Native handling verifies, normalizes, mounts read-only, captures license
 metadata, and reliably detaches. The fallback has a separate cache version

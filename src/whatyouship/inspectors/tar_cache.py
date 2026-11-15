@@ -60,15 +60,18 @@ class TarTree:
 class TarExtractionCache:
     """Publish validated TAR payload trees in the versioned extraction cache."""
 
-    def __init__(self) -> None:
-        """Select the TAR cache namespace."""
-        self._root = cache_directory("tar")
+    def __init__(self, namespace: str = "tar") -> None:
+        """Select the cache namespace for TAR-backed payloads.
+
+        :param namespace: Backend-specific extraction cache namespace.
+        """
+        self._root = cache_directory(namespace)
 
     def load_or_populate(self, digest: str, source_path: Path) -> TarTree:
         """Load a complete entry or extract it through staging.
 
         :param digest: SHA-256 of the complete source archive.
-        :param source_path: TAR archive with optional gzip, xz, or bzip2 compression.
+        :param source_path: TAR archive, or a source converted to TAR by a subclass.
         :returns: Validated file tree and metadata.
         """
         return ExtractionCache(self._root).load_or_populate(

@@ -24,6 +24,9 @@ Artifact formats
    * - TAR
      - TAR suffix; validated and read with the standard library
      - gzip/xz/bzip2 supported; links and file modes retained as metadata
+   * - RPM
+     - RPM suffix and magic; converted to TAR by ``rpm2archive``
+     - Requires ``rpm2archive``; package signatures and dependencies are not analyzed
    * - Inno Setup EXE
      - Inno markers; extracted by ``innoextract``
      - Payload paths are approximate
@@ -33,7 +36,7 @@ Artifact formats
 
 All extracted trees receive shared file hashing, PE/Mach-O/ELF, symbolic-link, and
 macOS application-bundle analysis. Persistent cache namespaces are ``msi/v1``,
-``zip/v1``, ``tar/v1``, ``nsis/v1``, ``inno/v1``, native ``dmg/v1``, and
+``zip/v1``, ``tar/v1``, ``rpm-rpm2archive/v1``, ``nsis/v1``, ``inno/v1``, native ``dmg/v1``, and
 ``dmg-7zip/v2``. See :ref:`cache-management` for policy.
 
 MSI
@@ -85,6 +88,29 @@ that alias Windows devices or cannot be represented portably are rejected on
 all hosts. Leading ``./`` and root directory entries are accepted. Extraction
 does not use ``extractall`` and has the same policy across supported Python
 versions. Compressed streams are read to completion to validate their trailers.
+
+RPM
+---
+
+Files with a case-insensitive ``.rpm`` suffix must have RPM magic bytes.
+The ``rpm2archive`` executable must be available in ``PATH`` on a cache miss.
+It reads the package through standard input and writes an uncompressed TAR
+payload to temporary storage. Supported RPM versions and compression methods
+depend on the installed tool. There is currently no alternative RPM extractor.
+
+The converted payload uses the same safe extraction policy as TAR, preserving
+regular-file permission bits and symbolic-link targets as metadata. Hard links
+are resolved to independent file contents; their identity is not retained.
+Paths such as ``usr/bin/program`` are relative to the installation filesystem
+root. Package scripts are never executed and the package is never installed.
+Only payload contents are listed: header-only ``%ghost`` entries and files
+created by installation scripts are not included.
+
+Files receive shared hashing, binary analysis, linting, and comparison. Package
+signature verification is unsupported; package dependencies, script behavior,
+ownership, extended attributes, and RPM-specific file flags are not reported.
+Package license tags are not treated as embedded license agreements. Temporary
+conversion archives are removed on both success and failure.
 
 ZIP, NSIS, and Inno Setup
 -------------------------
