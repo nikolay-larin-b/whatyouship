@@ -32,8 +32,8 @@ External tools
      - Hosts
      - Discovery
    * - 7-Zip
-     - NSIS extraction; DMG extraction outside macOS
-     - Linux, Windows, macOS for NSIS
+     - NSIS extraction; DMG extraction outside macOS; explicit RPM backend
+     - Linux, Windows, macOS for NSIS and RPM
      - ``7zz``, ``7z``, or ``7z.exe`` in ``PATH``
    * - ``innoextract``
      - Inno Setup extraction
@@ -81,6 +81,9 @@ RPM extraction uses ``rpm2archive`` from the RPM project. On Fedora it is
 included in the ``rpm`` package and is normally already installed. Otherwise,
 install the distribution's ``rpm`` package and ensure ``rpm2archive`` is in
 ``PATH``. No additional Python dependency is needed for RPM extraction.
+The explicit 7-Zip RPM backend uses the same 7-Zip installation as NSIS and
+requires no additional Python packages. See :ref:`artifact-formats` for the
+current backend-selection interface and CPIO limitations.
 
 Install `7-Zip <https://www.7-zip.org/download.html>`_ from its official
 Windows packages, with ``brew install sevenzip`` on macOS, ``sudo apt install

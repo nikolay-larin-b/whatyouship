@@ -19,6 +19,12 @@ temporary directories. Cache tests must verify cleanup on success and
 exceptions. Backend tests should distinguish detection, extraction, metadata,
 and required-tool failures.
 
+RPM tests generate small newc/crc CPIO payloads and minimal RPM containers.
+Portable tests cover validation, links, modes, cache recovery, and extraction
+failures. When 7-Zip is installed, an integration test runs real extraction
+with uncompressed, gzip, xz, and bzip2 payloads; zstd is also exercised when
+Python's ``compression.zstd`` module is available to build the fixture.
+
 Continuous integration
 ----------------------
 

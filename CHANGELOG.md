@@ -9,6 +9,8 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- Added an explicit 7-Zip RPM backend with file-backed payload decompression, safe newc/crc CPIO conversion, POSIX modes, symbolic-link metadata, hard-link resolution, and independent `rpm-7zip/v1` caching. The internal `RpmInspector` accepts `backend="7zip"`; CLI and high-level operations continue to use `rpm2archive`.
+
 - Added RPM inspection, linting, and comparison through `rpm2archive`, with safe TAR payload extraction, original POSIX file modes, symbolic-link metadata, hard-link payload resolution, and the `rpm-rpm2archive/v1` cache namespace. RPM extraction requires `rpm2archive` in `PATH`.
 
 - Added cross-platform TAR inspection, linting, and comparison with gzip/xz/bzip2 support, safe extraction, symbolic-link metadata, hard-link payload resolution, and the `tar/v1` cache namespace. Original POSIX file modes are included in reports and compared when available on both inputs.

@@ -25,8 +25,8 @@ Artifact formats
      - TAR suffix; validated and read with the standard library
      - gzip/xz/bzip2 supported; links and file modes retained as metadata
    * - RPM
-     - RPM suffix and magic; converted to TAR by ``rpm2archive``
-     - Requires ``rpm2archive``; package signatures and dependencies are not analyzed
+     - RPM suffix and magic; ``rpm2archive`` by default, explicit 7-Zip backend
+     - Extractor required; package signatures and dependencies are not analyzed
    * - Inno Setup EXE
      - Inno markers; extracted by ``innoextract``
      - Payload paths are approximate
@@ -36,7 +36,8 @@ Artifact formats
 
 All extracted trees receive shared file hashing, PE/Mach-O/ELF, symbolic-link, and
 macOS application-bundle analysis. Persistent cache namespaces are ``msi/v1``,
-``zip/v1``, ``tar/v1``, ``rpm-rpm2archive/v1``, ``nsis/v1``, ``inno/v1``, native ``dmg/v1``, and
+``zip/v1``, ``tar/v1``, ``rpm-rpm2archive/v1``, ``rpm-7zip/v1``,
+``nsis/v1``, ``inno/v1``, native ``dmg/v1``, and
 ``dmg-7zip/v2``. See :ref:`cache-management` for policy.
 
 MSI
@@ -93,10 +94,25 @@ RPM
 ---
 
 Files with a case-insensitive ``.rpm`` suffix must have RPM magic bytes.
-The ``rpm2archive`` executable must be available in ``PATH`` on a cache miss.
+The default backend requires ``rpm2archive`` in ``PATH`` on a cache miss.
 It reads the package through standard input and writes an uncompressed TAR
 payload to temporary storage. Supported RPM versions and compression methods
-depend on the installed tool. There is currently no alternative RPM extractor.
+depend on the installed tool.
+
+An explicit 7-Zip backend is available through the internal inspector:
+``RpmInspector(backend="7zip").inspect(Path("release.rpm"))``. It requires
+``7zz``, ``7z``, or ``7z.exe`` in ``PATH`` and uses 7-Zip to unwrap RPM and
+decompress gzip, xz, bzip2, or zstd payloads. Uncompressed payloads are also
+accepted. A portable adapter validates newc (``070701``) and crc (``070702``)
+CPIO and converts it to TAR without creating archive-supplied filesystem paths.
+CRC byte-sum checksums are verified. RPM's stripped ``07070X`` payload format
+and other CPIO variants are unsupported by this backend. Compression support
+also depends on the installed 7-Zip version.
+
+Both backends use separate caches and return the same file/link model. The CLI
+and high-level Python operations currently select ``rpm2archive``; automatic
+selection and high-level backend options are not implemented. Extractor errors
+do not trigger a retry through a different backend.
 
 The converted payload uses the same safe extraction policy as TAR, preserving
 regular-file permission bits and symbolic-link targets as metadata. Hard links
@@ -110,7 +126,10 @@ Files receive shared hashing, binary analysis, linting, and comparison. Package
 signature verification is unsupported; package dependencies, script behavior,
 ownership, extended attributes, and RPM-specific file flags are not reported.
 Package license tags are not treated as embedded license agreements. Temporary
-conversion archives are removed on both success and failure.
+conversion archives are removed on both success and failure. The 7-Zip path
+uses disk-backed compressed, CPIO, and TAR intermediates rather than loading
+entire payloads into memory. Ambiguous CPIO hard-link groups with conflicting
+modes, link counts, or multiple data records are rejected.
 
 ZIP, NSIS, and Inno Setup
 -------------------------

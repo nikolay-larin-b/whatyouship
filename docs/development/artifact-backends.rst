@@ -36,6 +36,14 @@ and reuses ``TarExtractionCache`` safety and metadata handling under
 ``rpm-rpm2archive/v1``. Conversion uses file-backed standard streams in a
 private temporary directory, without shell commands or package installation.
 
+``RpmInspector(backend="7zip")`` selects ``RpmSevenZipExtractionCache`` and
+``rpm-7zip/v1``. 7-Zip writes one explicitly selected archive layer at a time to
+private files through standard output. ``rpm_cpio`` validates newc/crc headers,
+checksums, and hard-link groups, then converts payloads to TAR for the existing
+safety policy and manifest validator. No native CPIO extractor is required.
+The backend is explicit at the internal inspector boundary; high-level
+operations still use rpm2archive.
+
 ``DmgInspector`` selects ``MacOSDiskImage`` on macOS or the 7-Zip path on other
 hosts. Native handling verifies, normalizes, mounts read-only, captures license
 metadata, and reliably detaches. The fallback has a separate cache version

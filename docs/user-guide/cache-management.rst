@@ -25,10 +25,10 @@ TAR uses ``tar/v1`` for extracted regular files, original file modes, and
 symbolic-link metadata. ``whatyouship cache clear --format tar`` removes only
 that namespace. Temporary caches are still the default for TAR operations.
 
-RPM uses ``rpm-rpm2archive/v1``, keyed by the original RPM package's SHA-256,
-for regular files, original file modes, and symbolic-link metadata. Converted
-TAR files are temporary and are not retained. Use
-``whatyouship cache clear --format rpm`` to remove RPM entries.
+RPM uses ``rpm-rpm2archive/v1`` and ``rpm-7zip/v1``, each keyed by the original
+RPM package's SHA-256, for regular files, original file modes, and symbolic-link
+metadata. Intermediate archives are temporary and are not retained. Use
+``whatyouship cache clear --format rpm`` to remove entries for both backends.
 
 Native DMGs with an embedded agreement may be converted to a normalized image
 without accepting the agreement on the user's behalf. Before a persistent
