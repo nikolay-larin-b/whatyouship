@@ -50,7 +50,7 @@ together for renderers and Python callers.
 Public boundary
 ---------------
 
-The selected objects in :doc:`../python-api/index` are public but experimental
-until 1.0. Importable helpers such as ``inspect_artifact``, ``LintEngine``,
+The selected objects in :doc:`../python-api/index` form the experimental
+public API. Helpers such as ``inspect_artifact``, ``LintEngine``,
 individual rules, concrete inspectors, and cache implementations remain
 internal. Availability for import is not a compatibility promise.

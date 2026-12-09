@@ -23,7 +23,7 @@ keywords = [
 ]
 
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
@@ -39,8 +39,8 @@ dependencies = [
 ]
 
 [project.urls]
-Changelog = "https://github.com/nikolay-larin-b/whatyouship/blob/main/CHANGELOG.md"
-Documentation = "https://whatyouship.readthedocs.io/"
+Changelog = "https://whatyouship.readthedocs.io/en/stable/changelog.html"
+Documentation = "https://whatyouship.readthedocs.io/en/stable/"
 Repository = "https://github.com/nikolay-larin-b/whatyouship"
 Issues = "https://github.com/nikolay-larin-b/whatyouship/issues"
 

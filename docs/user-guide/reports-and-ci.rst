@@ -3,6 +3,10 @@
 Reports and CI
 ==============
 
+Within a major release series, WhatYouShip preserves compatibility with
+documented CLI options, exit codes, TOML configuration, and existing fields in
+versioned JSON reports.
+
 Interactive commands print text. Use ``-o`` to select a durable format by
 extension:
 

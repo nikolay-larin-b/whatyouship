@@ -5,7 +5,7 @@ All notable user-facing changes to WhatYouShip are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-09
 
 ### Added
 
@@ -78,7 +78,7 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 - Established the Python package, CLI foundation, project conventions, licensing, and test layout that became the first beta.
 
-[Unreleased]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b3...HEAD
+[1.0.0]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b3...v1.0.0
 [0.1.0b3]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b2...v0.1.0b3
 [0.1.0b2]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b1...v0.1.0b2
 [0.1.0b1]: https://github.com/nikolay-larin-b/whatyouship/releases/tag/v0.1.0b1

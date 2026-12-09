@@ -3,11 +3,9 @@
 Python API
 ==========
 
-The documented Python API is **experimental until WhatYouShip 1.0**. It is
-intended for programmatic use, but backward-incompatible changes may occur
-before 1.0. Material changes to documented interfaces should be called out in
-release notes or a changelog. Importable but undocumented internals have no
-compatibility guarantee.
+The documented Python API is **experimental** and may change incompatibly
+between releases. Material changes to documented interfaces are recorded in
+the changelog.
 
 The canonical high-level entry points are in ``whatyouship.operations``;
 they are deliberately not re-exported from ``whatyouship`` because their
