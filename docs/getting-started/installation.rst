@@ -11,9 +11,8 @@ environment:
    $ python -m pip install whatyouship
    $ whatyouship --version
 
-The current PyPI release is a prerelease. Use an isolated virtual environment
-for predictable dependency resolution. The Python package supplies the CLI and
-public API; some artifact formats additionally require native tools.
+Use an isolated virtual environment for predictable dependency resolution.
+Some artifact formats additionally require native tools.
 
 TAR archives and their gzip, xz, and bzip2 variants use Python's standard
 library and require no additional tools. The Python installation must include
@@ -31,6 +30,10 @@ External tools
      - Required for
      - Hosts
      - Discovery
+   * - WinVerifyTrust
+     - Authenticode trust for PE/MSI/installer files
+     - Windows
+     - Operating-system API
    * - 7-Zip
      - NSIS extraction; DMG extraction outside macOS; explicit RPM backend
      - Linux, Windows, macOS for NSIS and RPM
@@ -39,10 +42,6 @@ External tools
      - Inno Setup extraction
      - All
      - ``innoextract`` in ``PATH``
-   * - ``rpm2archive``
-     - RPM extraction
-     - Linux
-     - ``rpm2archive`` in ``PATH``
    * - ``hdiutil``
      - Native DMG handling
      - macOS
@@ -51,22 +50,22 @@ External tools
      - Native DMG, Mach-O, and app-bundle verification
      - macOS
      - System ``/usr/bin/codesign``
-   * - ``rcodesign``
-     - Optional DMG signature verification fallback
-     - All
-     - ``rcodesign`` in ``PATH``
-   * - OpenSSL
-     - Optional Mach-O CMS signature details
-     - All
-     - ``openssl`` in ``PATH``
    * - ``security``
      - Optional Apple trust evaluation
      - macOS
      - System tool
-   * - WinVerifyTrust
-     - Authenticode trust for PE/MSI/installer files
-     - Windows
-     - Operating-system API
+   * - OpenSSL
+     - Optional Mach-O CMS signature details
+     - All
+     - ``openssl`` in ``PATH``
+   * - ``rcodesign``
+     - Optional DMG signature verification fallback
+     - All
+     - ``rcodesign`` in ``PATH``
+   * - ``rpm2archive``
+     - RPM extraction
+     - Linux
+     - ``rpm2archive`` in ``PATH``
 
 Required extractors cause an operation error when a matching artifact must be
 extracted and the tool is unavailable. Optional signature tools instead leave
@@ -76,14 +75,6 @@ required tools.
 
 Common installation commands
 ----------------------------
-
-RPM extraction uses ``rpm2archive`` from the RPM project. On Fedora it is
-included in the ``rpm`` package and is normally already installed. Otherwise,
-install the distribution's ``rpm`` package and ensure ``rpm2archive`` is in
-``PATH``. No additional Python dependency is needed for RPM extraction.
-The explicit 7-Zip RPM backend uses the same 7-Zip installation as NSIS and
-requires no additional Python packages. See :ref:`artifact-formats` for the
-current backend-selection interface and CPIO limitations.
 
 Install `7-Zip <https://www.7-zip.org/download.html>`_ from its official
 Windows packages, with ``brew install sevenzip`` on macOS, ``sudo apt install
@@ -99,6 +90,15 @@ manager. For cross-platform Apple signature verification, install a prebuilt
 <https://github.com/indygreg/apple-platform-rs/releases>`_ or run ``cargo
 install apple-codesign`` and ensure ``rcodesign`` is in ``PATH``. macOS system
 tools need no separate installation.
+
+The CLI and high-level Python API use ``rpm2archive`` for RPM extraction.
+Fedora provides it in the ``rpm`` package. Debian 13 and Ubuntu 26.04 provide
+it in ``rpm2cpio``. On other distributions, check which package provides
+``rpm2archive`` and ensure it is in ``PATH``.
+
+The internal 7-Zip RPM backend uses the same 7-Zip installation as NSIS. See
+:ref:`artifact-formats` for the backend-selection interface and CPIO
+limitations.
 
 See :ref:`artifact-formats` for platform-specific analysis depth and
 :doc:`quick-start` for a first workflow.

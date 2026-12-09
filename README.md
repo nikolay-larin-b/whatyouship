@@ -38,6 +38,8 @@ whatyouship compare previous.msi release.msi
 whatyouship lint release.msi --baseline previous.msi -o lint.json
 ```
 
+The RPM example requires `rpm2archive` in `PATH`.
+
 WhatYouShip can identify suspicious build artifacts, unsigned or invalidly
 signed binaries and packages where verification is supported, malformed macOS
 application bundles, incompatible bundled architectures, non-portable runtime
@@ -65,7 +67,7 @@ The Python API is experimental until 1.0.
 - [CLI and lint-rule reference](https://whatyouship.readthedocs.io/en/latest/reference/cli.html)
 - [Python API](https://whatyouship.readthedocs.io/en/latest/python-api/index.html)
 - [Architecture and development](https://whatyouship.readthedocs.io/en/latest/development/architecture-overview.html)
-- [Changelog](https://github.com/nikolay-larin-b/whatyouship/blob/master/CHANGELOG.md)
+- [Changelog](https://github.com/nikolay-larin-b/whatyouship/blob/main/CHANGELOG.md)
 
 WhatYouShip is a release linter, not an MSI validator, SBOM generator, or
 security scanner. Detailed platform limitations, report contracts, cache
