@@ -7,6 +7,8 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-09
+
 ### Added
 
 - Added an explicit 7-Zip RPM backend with file-backed payload decompression, safe newc/crc CPIO conversion, POSIX modes, symbolic-link metadata, hard-link resolution, and independent `rpm-7zip/v1` caching. The internal `RpmInspector` accepts `backend="7zip"`; CLI and high-level operations continue to use `rpm2archive`.
@@ -78,7 +80,8 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 - Established the Python package, CLI foundation, project conventions, licensing, and test layout that became the first beta.
 
-[Unreleased]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b3...HEAD
+[Unreleased]: https://github.com/nikolay-larin-b/whatyouship/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b3...v1.0.0
 [0.1.0b3]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b2...v0.1.0b3
 [0.1.0b2]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b1...v0.1.0b2
 [0.1.0b1]: https://github.com/nikolay-larin-b/whatyouship/releases/tag/v0.1.0b1

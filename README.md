@@ -23,7 +23,7 @@ python -m pip install whatyouship
 ```
 
 Some formats require external extraction tools. See the
-[installation and requirements guide](https://whatyouship.readthedocs.io/en/latest/getting-started/installation.html)
+[installation and requirements guide](https://whatyouship.readthedocs.io/en/stable/getting-started/installation.html)
 for the platform matrix.
 
 ## Quick examples
@@ -58,16 +58,16 @@ lint_report = lint("release.msi", baseline="previous.msi")
 comparison = compare("previous.msi", "release.msi")
 ```
 
-The Python API is experimental until 1.0.
+The Python API is experimental and may change incompatibly between releases.
 
 ## Documentation
 
-- [Quick Start](https://whatyouship.readthedocs.io/en/latest/getting-started/quick-start.html)
-- [User Guide](https://whatyouship.readthedocs.io/en/latest/user-guide/inspecting-artifacts.html)
-- [CLI and lint-rule reference](https://whatyouship.readthedocs.io/en/latest/reference/cli.html)
-- [Python API](https://whatyouship.readthedocs.io/en/latest/python-api/index.html)
-- [Architecture and development](https://whatyouship.readthedocs.io/en/latest/development/architecture-overview.html)
-- [Changelog](https://github.com/nikolay-larin-b/whatyouship/blob/main/CHANGELOG.md)
+- [Quick Start](https://whatyouship.readthedocs.io/en/stable/getting-started/quick-start.html)
+- [User Guide](https://whatyouship.readthedocs.io/en/stable/user-guide/inspecting-artifacts.html)
+- [CLI and lint-rule reference](https://whatyouship.readthedocs.io/en/stable/reference/cli.html)
+- [Python API](https://whatyouship.readthedocs.io/en/stable/python-api/index.html)
+- [Architecture and development](https://whatyouship.readthedocs.io/en/stable/development/architecture-overview.html)
+- [Changelog](https://whatyouship.readthedocs.io/en/stable/changelog.html)
 
 WhatYouShip is a release linter, not an MSI validator, SBOM generator, or
 security scanner. Detailed platform limitations, report contracts, cache
