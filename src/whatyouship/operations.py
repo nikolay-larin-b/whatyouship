@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Nikolay Larin
 # SPDX-License-Identifier: MIT
 
-"""Provide the experimental high-level Python API for artifact operations."""
+"""Provide the high-level Python API for artifact operations."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager

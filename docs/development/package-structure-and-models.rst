@@ -50,7 +50,8 @@ together for renderers and Python callers.
 Public boundary
 ---------------
 
-The selected objects in :doc:`../python-api/index` form the experimental
-public API. Helpers such as ``inspect_artifact``, ``LintEngine``,
-individual rules, concrete inspectors, and cache implementations remain
-internal. Availability for import is not a compatibility promise.
+The interfaces documented in :doc:`../python-api/index` form the stable
+public API starting with the first release. Helpers such as
+``inspect_artifact``, ``LintEngine``, individual rules, concrete inspectors,
+and cache implementations remain internal. Availability for import is not a
+compatibility promise.

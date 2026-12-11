@@ -1,13 +1,14 @@
 # Development guidance for WhatYouShip
 
-WhatYouShip is an open-source Python tool for analyzing finished software release artifacts: what users actually receive and install. Its intended actions are `inspect`, `lint`, and `compare`. It is a release linter, not an MSI validator, SBOM generator, or security scanner.
+WhatYouShip is an open-source Python tool for analyzing finished software release artifacts: what users actually receive and install. Its intended actions are `inspect`, `lint`, and `compare`. It is a release linter, not an MSI validator, SBOM generator, security scanner, or general-purpose dependency analyzer.
 
-Windows MSI is the first planned format. Keep the architecture independent of MSI and Windows so that ZIP files, directories, DMG files, and other release formats can be supported later. Isolate external formats and tools behind backend or adapter layers; the core must not depend on a specific format.
+WhatYouShip supports Windows MSI and other release artifact formats. Keep the core independent of any specific format or operating system so that new formats can be added. Isolate format-specific and platform-specific handling, including external tool integrations, behind backends or adapters.
 
 Development rules:
 
 - Work in small, logical steps.
 - Implement only functionality that has been explicitly requested.
+- The documented Python API is stable starting with the first release. Subsequent releases must preserve backward compatibility.
 - Add dependencies only when necessary; prefer the Python standard library when it is sufficient.
 - Keep application and test code cross-platform across Windows, Linux, and macOS. Do not hard-code path separators, platform-specific filesystem locations, shell commands, or OS-specific behavior; use portable Python standard-library abstractions such as `pathlib`, `tempfile`, and `os` instead. Isolate unavoidable platform-specific code behind adapters and explicitly mark or skip platform-specific tests.
 - Communication with the user may be in Russian.

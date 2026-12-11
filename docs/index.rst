@@ -7,7 +7,8 @@ WhatYouShip
 
 WhatYouShip is an open-source release artifact linter. It inspects the package
 that users actually receive, runs release-quality rules, and compares finished
-releases. It is not an MSI validator, SBOM generator, or security scanner.
+releases. It is not an MSI validator, SBOM generator, security scanner, or
+general-purpose dependency analyzer.
 
 WhatYouShip currently accepts directories, MSI and RPM packages, ZIP and TAR archives, NSIS
 installers, Inno Setup installers, and DMG images. Analysis depth depends on
