@@ -14,7 +14,8 @@ File and binary rules
 ``build-artifact-extension`` (warning)
    Reports a file or containing directory whose case-insensitive extension is
    one of ``.ilk``, ``.obj``, ``.iobj``, ``.ipdb``, ``.tlog``,
-   ``.lastbuildstate``, or ``.dsym``. ``extensions`` replaces this set.
+   ``.lastbuildstate``, ``.dsym``, ``.exp``, ``.pch``, ``.ipch``, ``.idb``,
+   or ``.gch``. ``extensions`` replaces this set.
 
 ``unsigned-binary`` (warning)
    Reports recognized PE or Mach-O executables and libraries when signature

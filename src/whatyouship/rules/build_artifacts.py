@@ -10,7 +10,20 @@ from whatyouship.model import Finding, ReleaseArtifact, Severity
 
 
 DEFAULT_EXTENSIONS = frozenset(
-    {".ilk", ".obj", ".iobj", ".ipdb", ".tlog", ".lastbuildstate", ".dsym"}
+    {
+        ".ilk",
+        ".obj",
+        ".iobj",
+        ".ipdb",
+        ".tlog",
+        ".lastbuildstate",
+        ".dsym",
+        ".exp",
+        ".pch",
+        ".ipch",
+        ".idb",
+        ".gch",
+    }
 )
 
 
