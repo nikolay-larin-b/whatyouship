@@ -58,7 +58,8 @@ lint_report = lint("release.msi", baseline="previous.msi")
 comparison = compare("previous.msi", "release.msi")
 ```
 
-The Python API is experimental and may change incompatibly between releases.
+The documented Python API is stable starting with the first release.
+Subsequent releases preserve backward compatibility.
 
 ## Documentation
 
@@ -69,9 +70,10 @@ The Python API is experimental and may change incompatibly between releases.
 - [Architecture and development](https://whatyouship.readthedocs.io/en/stable/development/architecture-overview.html)
 - [Changelog](https://whatyouship.readthedocs.io/en/stable/changelog.html)
 
-WhatYouShip is a release linter, not an MSI validator, SBOM generator, or
-security scanner. Detailed platform limitations, report contracts, cache
-behavior, and contribution guidance live in the documentation.
+WhatYouShip is a release linter, not an MSI validator, SBOM generator,
+security scanner, or general-purpose dependency analyzer. Detailed platform
+limitations, report contracts, cache behavior, and contribution guidance live
+in the documentation.
 
 ## License
 

@@ -3,9 +3,9 @@
 Python API
 ==========
 
-The documented Python API is **experimental** and may change incompatibly
-between releases. Material changes to documented interfaces are recorded in
-the changelog.
+The documented Python API is stable starting with the first release.
+Subsequent releases preserve backward compatibility. Material changes to
+documented interfaces are recorded in the changelog.
 
 The canonical high-level entry points are in ``whatyouship.operations``;
 they are deliberately not re-exported from ``whatyouship`` because their

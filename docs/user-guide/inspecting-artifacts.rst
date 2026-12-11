@@ -26,10 +26,11 @@ identity on every supported host. Text labels these as ``Dependency``,
 remain literal and libraries are not resolved against the host filesystem.
 ELF signatures are not currently analyzed.
 
-TAR inputs also expose original regular-file POSIX modes, independently of the
-analysis host. Text and CSV use octal values such as ``0755``; JSON uses an
-integer. Symbolic links are listed as metadata, while archive hard links are
-represented as regular file contents. See :ref:`artifact-formats` for limits.
+TAR and RPM inputs also expose original regular-file POSIX modes,
+independently of the analysis host. Text and CSV use octal values such as
+``0755``; JSON uses an integer. Symbolic links are listed as metadata, while
+archive hard links are represented as regular file contents. See
+:ref:`artifact-formats` for limits.
 
 Unknown is not unsigned
 -----------------------

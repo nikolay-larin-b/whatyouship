@@ -39,8 +39,8 @@ Failure boundaries
 
 Invalid input, unsupported formats, required extractor failures, and invalid
 configuration are operation failures represented by the public exception
-hierarchy. A parsing failure in one recognized PE or Mach-O is different: it
-is converted into a binary diagnostic, and the rest of the artifact continues.
+hierarchy. If parsing a recognized PE, Mach-O, or ELF file fails, the
+inspector records a binary diagnostic and continues inspecting the artifact.
 Unexpected programming errors are not hidden by broad exception handling.
 
 The public API is the documented application layer and result graph. Internal

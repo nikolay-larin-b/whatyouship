@@ -197,7 +197,7 @@ class LintTests(unittest.TestCase):
 
     def test_build_artifact_rule_flags_only_listed_extensions(self) -> None:
         """Flag suspicious extensions while leaving .lib and .pdb alone."""
-        names = [
+        matching_files = [
             "one.ilk",
             "two.obj",
             "three.iobj",
@@ -205,19 +205,31 @@ class LintTests(unittest.TestCase):
             "five.tlog",
             "six.lastbuildstate",
             "seven.ILK",
-            "library.lib",
-            "symbols.pdb",
+            "linker.EXP",
+            "header.PCH",
+            "intellisense.ipch",
+            "compiler.idb",
+            "precompiled.h.gch",
+        ]
+        matching_paths = [Path(name) for name in matching_files]
+        header_cache = Path("common.h.GCH")
+        file_paths = [
+            *matching_paths,
+            header_cache / "debug",
+            header_cache / "release",
+            Path("library.lib"),
+            Path("symbols.pdb"),
         ]
         artifact = ReleaseArtifact(
             source_path=Path("release"),
-            files=[ArtifactFile(Path(name), 1, "0" * 64) for name in names],
+            files=[ArtifactFile(path, 1, "0" * 64) for path in file_paths],
         )
 
         findings = LintEngine([BuildArtifactRule()]).run(artifact)
 
         self.assertEqual(
             [finding.relative_path for finding in findings],
-            [Path(name) for name in names[:7]],
+            [*matching_paths, header_cache],
         )
         self.assertTrue(all(finding.rule_id == "build-artifact-extension" for finding in findings))
         self.assertTrue(all(finding.severity == "warning" for finding in findings))
