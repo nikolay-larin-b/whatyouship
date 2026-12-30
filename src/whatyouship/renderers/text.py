@@ -212,6 +212,9 @@ def _render_inspect(report: InspectReport) -> str:
                 lines.append(
                     f"  Dependency: {dependency.path} | {requirement}"
                 )
+            for item in file.binary.symbol_version_requirements:
+                marker = " | weak" if item.weak else ""
+                lines.append(f"  Symbol version: {item.library} | {item.version}{marker}")
             lines.extend(
                 f"  {'RPATH' if file.binary.format == 'ELF' else 'Runtime search path'}: {path}"
                 for path in file.binary.runtime_search_paths

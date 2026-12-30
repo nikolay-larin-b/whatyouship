@@ -10,6 +10,7 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 ### Added
 
 - Added ELF symbol version requirements to the Python API through `BinaryMetadata.symbol_version_requirements`, with binary diagnostics for incomplete or inconsistent requirement tables.
+- Added ELF symbol version requirements to `inspect` text reports, JSON schema v2 binary objects, and a final `symbol_version_requirements` CSV column.
 
 ## [1.0.0] - 2026-12-09
 

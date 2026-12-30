@@ -9,6 +9,7 @@ import json
 from typing import Any
 
 from whatyouship.model import Finding
+from whatyouship.renderers.json import symbol_version_requirements_data
 from whatyouship.report import CompareReport, InspectReport, LintReport, Report
 
 
@@ -20,7 +21,7 @@ INSPECT_COLUMNS = (
     "signature_timestamp", "signature_team_id",
     "signature_type", "hardened_runtime", "entitlements",
     "runtime_run_paths", "interpreter", "library_name",
-    "posix_mode",
+    "posix_mode", "symbol_version_requirements",
 )
 LINT_COLUMNS = ("category", "rule_id", "severity", "relative_path", "message")
 
@@ -97,6 +98,7 @@ def render_csv(report: Report) -> str:
                 binary.interpreter if binary is not None else "",
                 binary.library_name if binary is not None else "",
                 f"{file.posix_mode:04o}" if file.posix_mode is not None else "",
+                json.dumps(symbol_version_requirements_data(binary)) if binary is not None else "",
             ))
     else:
         writer.writerow(LINT_COLUMNS)

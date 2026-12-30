@@ -202,6 +202,7 @@ class ReportOutputTests(unittest.TestCase):
                 "runtime_run_paths": [],
                 "interpreter": None,
                 "library_name": None,
+                "symbol_version_requirements": [],
                 "signature": {
                     "present": True, "valid": True,
                     "trusted": True,
@@ -583,6 +584,8 @@ class ReportOutputTests(unittest.TestCase):
 
         self.assertEqual(len(rows), 2)
         self.assertEqual(tuple(rows[0]), INSPECT_COLUMNS)
+        self.assertEqual(INSPECT_COLUMNS[-2:], ("posix_mode", "symbol_version_requirements"))
+        self.assertEqual(rows[0]["symbol_version_requirements"], "")
         self.assertNotIn("source_path", rows[0])
         self.assertEqual(rows[0]["relative_path"], 'name,"quoted".txt')
         self.assertEqual(rows[0]["size_bytes"], "4")
@@ -633,6 +636,7 @@ class ReportOutputTests(unittest.TestCase):
             render_csv(InspectReport(artifact))
         )))
 
+        self.assertEqual(rows[0]["symbol_version_requirements"], "[]")
         self.assertEqual(rows[0]["file_version"], "6.8.4")
         self.assertEqual(rows[0]["minimum_os_version"], "13.0")
         self.assertEqual(

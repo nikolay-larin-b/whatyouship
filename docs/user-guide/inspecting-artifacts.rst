@@ -26,6 +26,17 @@ identity on every supported host. Text labels these as ``Dependency``,
 remain literal and libraries are not resolved against the host filesystem.
 ELF signatures are not currently analyzed.
 
+For each ELF symbol version requirement, ``inspect`` prints the library and
+the original version identifier. A trailing ``weak`` marks a weak requirement::
+
+   Symbol version: libc.so.6 | GLIBC_2.14
+   Symbol version: libexample.so | EXAMPLE_1 | weak
+
+Files without requirements produce no ``Symbol version`` lines. JSON and
+CSV expose the declarations in ``symbol_version_requirements``. These
+declarations alone cannot establish compatibility with a particular Linux
+distribution.
+
 TAR and RPM inputs also expose original regular-file POSIX modes,
 independently of the analysis host. Text and CSV use octal values such as
 ``0755``; JSON uses an integer. Symbolic links are listed as metadata, while

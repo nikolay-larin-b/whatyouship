@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from whatyouship import __version__
-from whatyouship.model import AppBundleMetadata, ArtifactFile, Finding, ReleaseArtifact
+from whatyouship.model import AppBundleMetadata, ArtifactFile, BinaryMetadata, Finding, ReleaseArtifact
 from whatyouship.report import CompareReport, InspectReport, LintReport, Report
 from whatyouship.suppressions import SuppressedFinding
 
@@ -28,6 +28,18 @@ def _binary_diagnostics_data(artifact: ReleaseArtifact) -> list[dict[str, str]]:
             "reason": diagnostic.reason,
         }
         for diagnostic in artifact.binary_diagnostics
+    ]
+
+
+def symbol_version_requirements_data(binary: BinaryMetadata) -> list[dict[str, str | bool]]:
+    """Encode symbol version declarations for JSON reports and CSV cells.
+
+    :param binary: Binary metadata from an inspected file.
+    :returns: Ordered records with the original library, version, and weak flag.
+    """
+    return [
+        {"library": item.library, "version": item.version, "weak": item.weak}
+        for item in binary.symbol_version_requirements
     ]
 
 
@@ -56,6 +68,7 @@ def _file_data(file: ArtifactFile) -> dict[str, Any]:
             "runtime_run_paths": list(binary.runtime_run_paths),
             "interpreter": binary.interpreter,
             "library_name": binary.library_name,
+            "symbol_version_requirements": symbol_version_requirements_data(binary),
             "signature": None if signature is None else {
                 "present": signature.present,
                 "valid": signature.valid,

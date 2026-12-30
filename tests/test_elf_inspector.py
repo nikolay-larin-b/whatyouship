@@ -447,6 +447,51 @@ class ElfInspectorTests(unittest.TestCase):
                     self.assertEqual(len(data["suppressed_findings"]), 1)
                     self.assertEqual(data["suppressed_findings"][0]["ignore"]["reason"], "Approved vendor tool.")
 
+    def test_symbol_versions_in_inspect_reports(self) -> None:
+        """Round-trip names, flags and duplicates through all inspect CLI formats."""
+        library = 'lib,"é".so'
+        payload = _make_elf(requirements=(
+            (library, (("CUSTOM_2", 2), ("CUSTOM_2", 2))),
+            ("libc.so.6", (("GLIBC_PRIVATE", 0),)),
+        ))
+        expected = [
+            {"library": library, "version": "CUSTOM_2", "weak": True},
+            {"library": library, "version": "CUSTOM_2", "weak": True},
+            {"library": "libc.so.6", "version": "GLIBC_PRIVATE", "weak": False},
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            archive = root / "release.zip"
+            with zipfile.ZipFile(archive, "w") as stream:
+                stream.writestr("program", payload)
+                stream.writestr("unversioned", _make_elf())
+                stream.writestr("broken", b"\x7fELF")
+            outputs = {}
+            for extension in ("txt", "json", "csv"):
+                path = root / f"report.{extension}"
+                self.assertEqual(main(["inspect", str(archive), "-o", str(path)]), 0)
+                outputs[extension] = path.read_text(encoding="utf-8")
+
+        lines = [line.strip() for line in outputs["txt"].splitlines() if "Symbol version:" in line]
+        self.assertEqual(lines, [
+            f"Symbol version: {library} | CUSTOM_2 | weak",
+            f"Symbol version: {library} | CUSTOM_2 | weak",
+            "Symbol version: libc.so.6 | GLIBC_PRIVATE",
+        ])
+        data = json.loads(outputs["json"])
+        self.assertEqual(data["schema_version"], 2)
+        binaries = {file["relative_path"]: file["binary"] for file in data["artifact"]["files"]}
+        field = "symbol_version_requirements"
+        self.assertEqual(binaries["program"][field], expected)
+        self.assertIs(binaries["program"][field][0]["weak"], True)
+        self.assertIs(binaries["program"][field][-1]["weak"], False)
+        self.assertEqual(binaries["unversioned"][field], [])
+        self.assertIsNone(binaries["broken"])
+        cells = {row["relative_path"]: row[field] for row in csv.DictReader(io.StringIO(outputs["csv"]))}
+        self.assertEqual(json.loads(cells["program"]), expected)
+        self.assertEqual(cells["unversioned"], "[]")
+        self.assertEqual(cells["broken"], "")
+
     def test_loader_metadata_in_artifact_reports(self) -> None:
         """Preserve loader metadata in Python, text, JSON, and CSV for directory and ZIP inputs."""
         payload = _make_elf(

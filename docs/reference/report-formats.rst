@@ -45,6 +45,19 @@ DT_RUNPATH; ``interpreter`` is PT_INTERP and ``library_name`` is DT_SONAME.
 These path arrays preserve order, duplicates, empty elements, and literal loader
 tokens. Other binary formats default to empty/null for the new fields.
 
+Each ``binary`` object in an ``inspect`` report also includes
+``symbol_version_requirements``, an additive schema version 2 field.
+The array preserves declaration order and duplicates. Each entry contains
+``library`` and ``version`` strings and a ``weak`` boolean. For example::
+
+   "symbol_version_requirements": [
+     {"library": "libc.so.6", "version": "GLIBC_2.14", "weak": false},
+     {"library": "libexample.so", "version": "EXAMPLE_1", "weak": true}
+   ]
+
+ELF files without requirements, PE files, and Mach-O files have an empty
+array. Files without binary metadata retain ``"binary": null``.
+
 A ``lint`` report contains an artifact reference (``source_path``,
 ``binary_diagnostics``, and optional ``signature_verification_issue``), a
 ``findings`` array, and nullable ``baseline``. A baseline contains its artifact
@@ -97,6 +110,11 @@ empty cells.
 
 ``posix_mode`` is appended after ``library_name`` and contains octal text such
 as ``0755``, or an empty cell when unavailable.
+
+The final ``symbol_version_requirements`` column follows ``posix_mode``.
+It contains the same JSON array as the binary object above, including ``[]``
+when a binary has no reported requirements. The cell is empty when binary
+metadata is unavailable. Parse the CSV row before decoding the JSON cell.
 
 Lint CSV columns are ``category``, ``rule_id``, ``severity``,
 ``relative_path``, and ``message``. Category is ``current`` without a baseline,
