@@ -17,6 +17,14 @@ File and binary rules
    ``.lastbuildstate``, ``.dsym``, ``.exp``, ``.pch``, ``.ipch``, ``.idb``,
    or ``.gch``. ``extensions`` replaces this set.
 
+``elf-symbol-versions`` (warning)
+   Reports each distinct ELF library, version identifier and weak flag that
+   violates the configured policy, once per file in first declaration order.
+   No limits or bans apply by default. Exact bans take precedence over
+   namespace bans, which take precedence over numeric limits. Both kinds
+   of ban cover weak requirements. Numeric limits cover only non-weak
+   requirements. See :ref:`elf-symbol-policy`.
+
 ``unsigned-binary`` (warning)
    Reports recognized PE or Mach-O executables and libraries when signature
    metadata explicitly says no signature is present.

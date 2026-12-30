@@ -11,6 +11,6 @@ RULE_IDS = frozenset({
     "inconsistent-installation-scope", "missing-license-agreement",
     "invalid-app-bundle", "unsigned-app-bundle",
     "untrusted-app-bundle-signature", "invalid-app-bundle-signature",
-    "incompatible-binary-architecture", "debug-entitlement",
+    "elf-symbol-versions", "incompatible-binary-architecture", "debug-entitlement",
     "developer-runtime-search-path", "absolute-runtime-search-path",
 })

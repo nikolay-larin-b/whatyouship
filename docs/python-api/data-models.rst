@@ -115,6 +115,20 @@ IDs documented in :ref:`configuration-reference`.
 
 .. autoclass:: whatyouship.config.BuildArtifactSettings
 
+.. autoclass:: whatyouship.config.ElfSymbolVersionsSettings
+
+For example, configure a numeric limit and an exact ban in Python::
+
+   from whatyouship.config import ElfSymbolVersionsSettings, LintConfiguration
+   from whatyouship.operations import lint
+
+   policy = ElfSymbolVersionsSettings(
+       severity="error",
+       maximum={"GLIBC": "2.17"},
+       forbidden=frozenset({"GLIBC_PRIVATE"}),
+   )
+   report = lint("release.zip", config=LintConfiguration(elf_symbol_versions=policy))
+
 .. autoclass:: whatyouship.config.UnsignedBinarySettings
 
 .. autoclass:: whatyouship.config.AppBundleSettings

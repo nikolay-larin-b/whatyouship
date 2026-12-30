@@ -22,6 +22,16 @@ runtime search path rules. Developer or temporary paths such as
 checks. Repeated paths in one binary are reported once. Configure the existing
 rule severities or targeted ``[[ignore]]`` exceptions as for other formats.
 
+To check an ELF release against your ABI policy, configure
+:ref:`elf-symbol-policy` and pass the file with ``--config``. A ``GLIBC``
+limit of ``"2.17"`` permits ``GLIBC_2.9`` and ``GLIBC_2.17``. A file requiring
+both ``GLIBC_2.28`` and ``GLIBC_2.34`` produces two findings. Replacing
+one excessive version with another resolves the old finding and introduces
+a new one, so ``--baseline`` can catch the change.
+
+Review ``binary_diagnostics`` for incomplete inspections. Passing this rule
+alone does not establish operating system compatibility.
+
 Baseline classification
 -----------------------
 

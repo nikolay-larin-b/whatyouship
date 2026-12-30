@@ -18,6 +18,7 @@ from unittest.mock import patch
 import lief
 
 from whatyouship.cli import main
+from whatyouship.config import ElfSymbolVersionsSettings, LintConfiguration
 from whatyouship.binary.elf import ElfInspector
 from whatyouship.binary.errors import BinaryAnalysisError
 from whatyouship.inspectors.msi import MsiInspector
@@ -386,6 +387,84 @@ class ElfInspectorTests(unittest.TestCase):
                     report = lint(root)
                     self.assertIsNone(report.artifact.files[0].binary.signature)
                     self.assertEqual(report.findings, [])
+
+    def test_lint_elf_symbol_policy(self) -> None:
+        """Apply numeric limits and exact bans once per distinct declaration."""
+        config = LintConfiguration(elf_symbol_versions=ElfSymbolVersionsSettings(
+            maximum={"GLIBC": "2.17", "MY_LIB": "3.4.9", "GCC": "3.0"},
+            forbidden=frozenset({"GLIBC_PRIVATE", "GCC_4"}),
+            forbidden_namespaces=frozenset({"GCC"}),
+        ))
+        payload = _make_elf(requirements=(
+            ("a.so", (("GLIBC_2.9", 0), ("GLIBC_2.17", 0), ("GLIBC_2.18", 0),
+                      ("GLIBC_2.18", 0), ("GLIBC_2.19", 2), ("GLIBCXX_9", 0),
+                      ("GLIBC_ABI_DT_RELR", 0), ("GLIBC_PRIVATE", 2), ("MY_LIB_3.4.15", 0),
+                      ("GCC_4", 0), ("GCC_PRIVATE", 2), ("gcc_5", 0), ("GCCX_5", 0))),
+            ("b.so", (("GLIBC_2.18", 0), ("GCC_5", 0))),
+        ))
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "program").write_bytes(payload)
+            self.assertEqual(lint(root).findings, [])
+            report = lint(root, config=config)
+        findings = report.findings
+        self.assertEqual(len(findings), 7)
+        self.assertEqual(len({f.identity for f in findings}), 7)
+        self.assertTrue(all(f.severity == "warning" for f in findings))
+        self.assertIn("GLIBC_2.18 from a.so", findings[0].message)
+        self.assertIn("GLIBC_2.17", findings[0].message)
+        self.assertIn("GLIBC_PRIVATE from a.so (weak)", findings[1].message)
+        self.assertIn("MY_LIB_3.4.15", findings[2].message)
+        self.assertIn("explicitly forbidden", findings[3].message)
+        self.assertIn("forbidden namespace", findings[4].message)
+        self.assertIn("GLIBC_2.18 from b.so", findings[5].message)
+        self.assertIn("forbidden namespace", findings[6].message)
+
+    def test_lint_symbol_baseline_and_cli(self) -> None:
+        """Gate new violations and suppress vendor declarations on both sides."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old, new = root / "old", root / "new"
+            for directory, version in ((old, "GLIBC_2.28"), (new, "GLIBC_2.34")):
+                (directory / "vendor").mkdir(parents=True)
+                payload = _make_elf(requirements=(
+                    ("libc.so.6", ((version, 0), ("GLIBC_2.18", 0), ("GLIBC_2.18", 0))),
+                ))
+                (directory / "program").write_bytes(payload)
+                (directory / "vendor" / "helper").write_bytes(payload)
+            config = root / "policy.toml"
+            config.write_text(
+                '[rules.elf-symbol-versions]\nseverity = "error"\nmaximum.GLIBC = "2.17"\n'
+                '[[ignore]]\nrule = "elf-symbol-versions"\npath = "vendor/**"\n',
+                encoding="utf-8",
+            )
+            report = lint(new, config=config, baseline=old)
+            baseline = report.baseline_comparison
+            assert baseline is not None
+            self.assertEqual(len(report.suppressed_findings), 2)
+            self.assertEqual(len(report.baseline_suppressed_findings), 2)
+            for items, version in ((baseline.new, "2.34"), (baseline.resolved, "2.28"),
+                                   (baseline.existing, "2.18")):
+                finding, = items
+                self.assertEqual(finding.relative_path, Path("program"))
+                self.assertIn("GLIBC_" + version, finding.message)
+                self.assertEqual(finding.severity, "error")
+            args = ["lint", str(new), "--config", str(config)]
+            output = root / "report.json"
+            self.assertEqual(main([*args, "--baseline", str(old), "-o", str(output)]), 1)
+            data = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(data["baseline"]["new"][0]["rule_id"], "elf-symbol-versions")
+            self.assertIn("GLIBC_2.34", render_report(report, "text"))
+            rows = list(csv.DictReader(io.StringIO(render_report(report, "csv"))))
+            self.assertEqual(sum(row["category"] == "new" for row in rows), 1)
+            self.assertEqual(main([*args, "--baseline", str(new), "-o", str(output)]), 0)
+            config.write_text('[rules.elf-symbol-versions]\nmaximum.GLIBC = "2.17"', encoding="utf-8")
+            self.assertEqual(main([*args, "--fail-on", "error", "-o", str(output)]), 0)
+            self.assertEqual(main([*args, "--fail-on", "warning", "-o", str(output)]), 1)
+            config.write_text('[rules.elf-symbol-versions]\nmaximum.GLIBC = 2.17', encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                main(args)
+            self.assertEqual(error.exception.code, 2)
 
     def test_elf_path_suppressions_and_baseline_identity(self) -> None:
         """Apply TOML exceptions to both artifacts and preserve identities across path tags."""

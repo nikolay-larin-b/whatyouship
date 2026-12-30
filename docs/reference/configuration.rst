@@ -37,7 +37,7 @@ The repository's complete example can be :download:`downloaded here
    enabled = false
 
 Accepted rule tables are ``build-artifact-extension``, ``invalid-app-bundle``,
-``unsigned-app-bundle``, ``untrusted-app-bundle-signature``,
+``elf-symbol-versions``, ``unsigned-app-bundle``, ``untrusted-app-bundle-signature``,
 ``invalid-app-bundle-signature``, ``incompatible-binary-architecture``,
 ``debug-entitlement``, ``developer-runtime-search-path``,
 ``absolute-runtime-search-path``, ``unsigned-binary``,
@@ -45,6 +45,49 @@ Accepted rule tables are ``build-artifact-extension``, ``invalid-app-bundle``,
 ``unsigned-artifact``, ``untrusted-artifact-signature``,
 ``invalid-artifact-signature``, ``inconsistent-installation-scope``, and
 ``missing-license-agreement``.
+
+.. _elf-symbol-policy:
+
+ELF symbol version policy
+-------------------------
+
+All three restrictions are optional and empty by default. Names are
+case-sensitive. The following limits illustrate a project policy.
+
+.. code-block:: toml
+
+   [rules.elf-symbol-versions]
+   enabled = true
+   severity = "error"
+   forbidden = ["GLIBC_PRIVATE", "GLIBC_ABI_DT_RELR"]
+   forbidden_namespaces = ["OPENSSL"]
+
+   [rules.elf-symbol-versions.maximum]
+   GLIBC = "2.17"
+   GLIBCXX = "3.4.19"
+   CXXABI = "1.3.7"
+   MY_LIB = "1.5"
+
+``forbidden``
+   Array of exact identifiers. A ban on ``GLIBC_PRIVATE`` applies to
+   declarations from any library, including weak declarations.
+
+``forbidden_namespaces``
+   Array of namespace names. Each name matches identifiers beginning with
+   that name followed by an underscore. For example, ``GLIBC`` covers
+   ``GLIBC_2.17`` and ``GLIBC_PRIVATE`` while leaving ``GLIBCXX_3.4`` alone.
+
+``maximum``
+   Table of inclusive limits by namespace, including custom namespaces.
+   Use quoted strings of dot-separated ASCII decimal components. Numeric
+   TOML values and strings such as ``"GLIBC_2.17"`` are invalid. Components
+   compare numerically from left to right. Leading zeros are ignored and
+   ``2.17.0`` exceeds ``2.17``. Only a fully numeric suffix after the
+   namespace and underscore is compared. Use explicit bans for special
+   identifiers such as ``CXXABI_TM_1``.
+
+Names and identifiers must be non-empty strings. Invalid settings are
+rejected even when the rule is disabled.
 
 Targeted exceptions
 -------------------

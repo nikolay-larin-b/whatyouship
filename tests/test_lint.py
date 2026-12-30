@@ -6,7 +6,7 @@
 import unittest
 from pathlib import Path
 
-from whatyouship.config import LintConfiguration
+from whatyouship.config import ElfSymbolVersionsSettings, LintConfiguration
 from whatyouship.lint import LintEngine, compare_findings
 from whatyouship.model import (
     ArtifactFile,
@@ -18,6 +18,7 @@ from whatyouship.model import (
     InstallationScopeConflict,
     ReleaseArtifact,
     SignatureMetadata,
+    SymbolVersionRequirement,
 )
 from whatyouship.rules.build_artifacts import BuildArtifactRule
 from whatyouship.rules.debug_entitlement import DebugEntitlementRule
@@ -56,6 +57,53 @@ class _FixedRule:
 
 class LintTests(unittest.TestCase):
     """Verify rule application and build artifact detection."""
+
+    def test_symbol_policy_baseline_identity(self) -> None:
+        """Distinguish provider and weak flag changes independently of severity and limit."""
+        def findings(library: str, weak: bool, policy: ElfSymbolVersionsSettings) -> list[Finding]:
+            """Run a policy against one ELF requirement.
+
+            :param library: Declared provider.
+            :param weak: Weak requirement flag.
+            :param policy: Restrictions for this run.
+            :returns: Active findings.
+            """
+            binary = BinaryMetadata("ELF", "x86_64", "library", symbol_version_requirements=(
+                SymbolVersionRequirement(library, "CUSTOM_2.9", weak),
+            ))
+            artifact = ReleaseArtifact(Path("release"), [ArtifactFile(Path("lib"), 1, "a", binary)])
+            config = LintConfiguration(elf_symbol_versions=policy)
+            return LintEngine(config.rules()).run(artifact)
+
+        ban = ElfSymbolVersionsSettings(forbidden=frozenset({"CUSTOM_2.9"}))
+        limit = ElfSymbolVersionsSettings(maximum={"CUSTOM": "2.7"})
+        stricter = ElfSymbolVersionsSettings(maximum={"CUSTOM": "2.6"}, severity="error")
+        previous = findings("a.so", False, ban)
+        for current in (findings("b.so", False, ban), findings("a.so", True, ban),
+                        findings("a.so", False, limit)):
+            comparison = compare_findings(previous, current)
+            self.assertEqual(comparison.resolved, previous)
+            self.assertEqual(comparison.new, current)
+            self.assertEqual(len(current), 1)
+        comparison = compare_findings(findings("a.so", False, limit),
+                                      findings("a.so", False, stricter))
+        self.assertEqual(len(comparison.existing), 1)
+        self.assertEqual(comparison.new, [])
+
+    def test_elf_symbol_policy_ignores_other_formats(self) -> None:
+        """Restrict the policy to available ELF metadata."""
+        config = LintConfiguration(elf_symbol_versions=ElfSymbolVersionsSettings(
+            forbidden_namespaces=frozenset({"GLIBC"}),
+        ))
+        files = [ArtifactFile(Path("plain"), 1, "a")]
+        for name in ("PE", "Mach-O", "ELF"):
+            binary = BinaryMetadata(name, "x86_64", "library", symbol_version_requirements=(
+                SymbolVersionRequirement("libc.so.6", "GLIBC_2.9"),
+            ))
+            files.append(ArtifactFile(Path(name), 1, "b", binary))
+        findings = LintEngine(config.rules()).run(ReleaseArtifact(Path("release"), files))
+        self.assertEqual([f.relative_path for f in findings if f.rule_id == "elf-symbol-versions"],
+                         [Path("ELF")])
 
     def test_engine_collects_findings_from_all_rules(self) -> None:
         """Collect findings from each rule in the supplied order."""

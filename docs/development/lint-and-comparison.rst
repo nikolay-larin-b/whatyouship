@@ -24,6 +24,13 @@ the stable cause—such as an extension, entitlement key, runtime path, signatur
 state, or bundle issue. Severity and human message are intentionally excluded,
 so wording or policy-level changes do not make the same issue appear new.
 
+``LintConfiguration.rules()`` skips ``elf-symbol-versions`` when the policy
+is empty. Configured limits use the same decimal ordering as comparison,
+with namespaces selected by the user. The rule checks each unique declaration
+and encodes the violation kind, library, original identifier and weak flag as
+a JSON array in ``Finding.identity``. The configured limit and severity are
+excluded from the identity.
+
 Runtime search path rules inspect the unique declared paths from
 ``runtime_search_paths`` and ``runtime_run_paths``, in first-occurrence order.
 Both ELF tags are analyzed without choosing an effective loader path list or

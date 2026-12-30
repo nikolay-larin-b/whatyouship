@@ -4,6 +4,7 @@
 """Load and validate lint rule settings from an explicit TOML file."""
 
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
@@ -14,6 +15,7 @@ from whatyouship.rules import RULE_IDS
 from whatyouship.suppressions import IgnoreSettings
 from whatyouship.rules.build_artifacts import DEFAULT_EXTENSIONS, BuildArtifactRule
 from whatyouship.rules.debug_entitlement import DebugEntitlementRule
+from whatyouship.rules.elf_symbol_versions import ElfSymbolVersionsRule
 from whatyouship.rules.incompatible_binary_architecture import (
     IncompatibleBinaryArchitectureRule,
 )
@@ -33,6 +35,64 @@ from whatyouship.rules.untrusted_binary_signature import UntrustedBinarySignatur
 from whatyouship.rules.unsigned_artifact import UnsignedArtifactRule
 from whatyouship.rules.unsigned_app_bundle import UnsignedAppBundleRule
 from whatyouship.rules.unsigned_binary import UnsignedBinaryRule
+from whatyouship.symbol_versions import NumericVersion, parse_numeric_version
+
+
+@dataclass(frozen=True)
+class ElfSymbolVersionsSettings:
+    """Configure ELF symbol version restrictions without built-in ABI limits.
+
+    :param enabled: Whether to enforce configured restrictions.
+    :param severity: Severity assigned to violations.
+    :param maximum: Mapping or tuple of namespace and inclusive decimal limit
+        pairs. Stored as a sorted tuple of string pairs.
+    :param forbidden: Exact version identifiers to prohibit.
+    :param forbidden_namespaces: Namespace prefixes without the separator.
+    :raises ValueError: If a restriction or common setting is invalid.
+    """
+
+    enabled: bool = True
+    severity: Severity = "warning"
+    maximum: dict[str, str] | tuple[tuple[str, str], ...] = ()
+    forbidden: frozenset[str] = frozenset()
+    forbidden_namespaces: frozenset[str] = frozenset()
+    _limits: tuple[tuple[str, NumericVersion], ...] = field(init=False, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        """Validate and freeze the policy supplied through Python or TOML.
+
+        :raises ValueError: If any setting is invalid.
+        """
+        if not isinstance(self.enabled, bool) or self.severity not in ("warning", "error"):
+            raise ValueError("Invalid enabled or severity for rule 'elf-symbol-versions'")
+        for key in ("forbidden", "forbidden_namespaces"):
+            values = getattr(self, key)
+            if not isinstance(values, (list, tuple, set, frozenset)) or any(
+                not isinstance(value, str) or not value.strip() for value in values
+            ):
+                raise ValueError(f"Rule 'elf-symbol-versions' {key} must list non-empty strings")
+            object.__setattr__(self, key, frozenset(values))
+        pairs = self.maximum
+        if isinstance(pairs, Mapping):
+            pairs = tuple(pairs.items())
+        if not isinstance(pairs, tuple):
+            raise ValueError("Rule 'elf-symbol-versions' maximum must be a table")
+        limits = {}
+        for pair in pairs:
+            if not isinstance(pair, tuple) or len(pair) != 2:
+                raise ValueError("Expected a namespace and limit for 'elf-symbol-versions'")
+            name, value = pair
+            limit = parse_numeric_version(value) if isinstance(value, str) else None
+            if not isinstance(name, str) or not name.strip() or limit is None:
+                raise ValueError(
+                    f"Invalid 'elf-symbol-versions' maximum for {name!r}: "
+                    "expected a non-empty namespace and a dotted decimal string"
+                )
+            if name in limits:
+                raise ValueError(f"Duplicate 'elf-symbol-versions' maximum for {name!r}")
+            limits[name] = limit
+        object.__setattr__(self, "maximum", tuple(sorted(pairs)))
+        object.__setattr__(self, "_limits", tuple(limits.items()))
 
 
 @dataclass(frozen=True)
@@ -156,6 +216,7 @@ class LintConfiguration:
     :param installation_scope: Installation scope rule settings.
     :param license_agreement: Missing license agreement rule settings.
     :param ignore: Ordered, targeted exceptions applied after lint rules run.
+    :param elf_symbol_versions: ELF symbol version restrictions.
     """
 
     build_artifacts: BuildArtifactSettings = field(default_factory=BuildArtifactSettings)
@@ -204,6 +265,7 @@ class LintConfiguration:
         default_factory=LicenseAgreementSettings
     )
     ignore: tuple[IgnoreSettings, ...] = ()
+    elf_symbol_versions: ElfSymbolVersionsSettings = field(default_factory=ElfSymbolVersionsSettings)
 
     def rules(self) -> list[LintRule]:
         """Create the enabled lint rules in their usual order.
@@ -286,6 +348,14 @@ class LintConfiguration:
                     severity=self.license_agreement.severity
                 )
             )
+        versions = self.elf_symbol_versions
+        if versions.enabled and (
+            versions.maximum or versions.forbidden or versions.forbidden_namespaces
+        ):
+            rules.append(ElfSymbolVersionsRule(
+                versions._limits, versions.forbidden,
+                versions.forbidden_namespaces, versions.severity,
+            ))
         return rules
 
 
@@ -488,8 +558,19 @@ def load_config(path: Path) -> LintConfiguration:
         if "extensions" in build_values
         else DEFAULT_EXTENSIONS
     )
+    enabled, severity, versions = _rule_settings(
+        "elf-symbol-versions", rules.get("elf-symbol-versions", {}),
+        {"enabled", "severity", "maximum", "forbidden", "forbidden_namespaces"},
+    )
     return LintConfiguration(
         ignore=ignores,
+        elf_symbol_versions=ElfSymbolVersionsSettings(
+            enabled=enabled,
+            severity=severity,
+            maximum=versions.get("maximum", {}),
+            forbidden=versions.get("forbidden", []),
+            forbidden_namespaces=versions.get("forbidden_namespaces", []),
+        ),
         build_artifacts=BuildArtifactSettings(build_enabled, build_severity, extensions),
         app_bundle=AppBundleSettings(bundle_enabled, bundle_severity),
         unsigned_app_bundle=ArtifactSignatureRuleSettings(

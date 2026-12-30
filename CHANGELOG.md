@@ -13,6 +13,7 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 - Added ELF symbol version requirements to `inspect` text reports, JSON schema v2 binary objects, and a final `symbol_version_requirements` CSV column.
 - Added per-file ELF symbol version requirement changes to `compare` text and JSON reports, including library and weak flag changes while ignoring order and exact duplicates.
 - Added per-file changes in the highest non-weak numeric ELF symbol versions for `GLIBC`, `GLIBCXX`, `CXXABI`, `GCC`, and `OPENSSL` to `compare` reports.
+- Added the `elf-symbol-versions` lint rule with configurable numeric limits, exact identifier bans and namespace bans. No ABI restrictions apply by default.
 
 ## [1.0.0] - 2026-12-09
 

@@ -5,13 +5,52 @@
 
 import tempfile
 import unittest
+from dataclasses import asdict
 from pathlib import Path
 
-from whatyouship.config import LintConfiguration, load_config
+from whatyouship.config import ElfSymbolVersionsSettings, LintConfiguration, load_config
 
 
 class ConfigTests(unittest.TestCase):
     """Verify TOML settings and configuration errors."""
+
+    def test_elf_symbol_policy(self) -> None:
+        """Load custom namespaces, deduplicate bans and honor disabled policies."""
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "policy.toml"
+            path.write_text(
+                '[rules.elf-symbol-versions]\nenabled = false\nseverity = "error"\n'
+                'forbidden = ["PRIVATE", "PRIVATE"]\nforbidden_namespaces = ["GCC"]\n'
+                '[rules.elf-symbol-versions.maximum]\nMY_LIB = "2.10"\n',
+                encoding="utf-8",
+            )
+            config = load_config(path)
+        limits = {"MY_LIB": "2.10"}
+        expected = ElfSymbolVersionsSettings(
+            enabled=False, severity="error", maximum=limits,
+            forbidden=frozenset({"PRIVATE"}), forbidden_namespaces=frozenset({"GCC"}),
+        )
+        limits.clear()
+        self.assertEqual(config.elf_symbol_versions, expected)
+        self.assertEqual(asdict(config)["elf_symbol_versions"]["maximum"], (("MY_LIB", "2.10"),))
+        self.assertEqual(len(config.rules()), len(LintConfiguration().rules()))
+
+    def test_invalid_elf_symbol_policy(self) -> None:
+        """Reject invalid limits, names and option types even for inactive rules."""
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "policy.toml"
+            for setting in (
+                'maximum = "2.17"', 'maximum.GLIBC = 2.17', 'maximum.GLIBC = "2..17"',
+                'maximum.GLIBC = "GLIBC_2.17"', 'maximum."" = "1"', 'maximum.GCC = ""',
+                'forbidden = "GLIBC_PRIVATE"', 'forbidden = [""]', 'forbidden = [1]',
+                'forbidden_namespaces = [" "]', 'forbidden_namespaces = [false]',
+                'severity = "fatal"', 'enabled = 1', 'unknown = []',
+                'enabled = false\nmaximum.GCC = "x"',
+            ):
+                with self.subTest(setting=setting):
+                    path.write_text("[rules.elf-symbol-versions]\n" + setting, encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "elf-symbol-versions"):
+                        load_config(path)
 
     def test_loads_example_configuration(self) -> None:
         """Load the documented example with supported rule settings."""
