@@ -3,6 +3,7 @@
 
 """Tests for release artifact comparison."""
 
+import json
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -19,6 +20,7 @@ from whatyouship.model import (
     InstallationScope,
     ReleaseArtifact,
     SignatureMetadata,
+    SymbolVersionRequirement,
 )
 
 
@@ -52,6 +54,41 @@ def _version_differences(
 
 class CompareTests(unittest.TestCase):
     """Verify file classification by relative path and content digest."""
+
+    def test_elf_symbol_requirement_changes(self) -> None:
+        """Compare unique declarations per file, including the library and weak flag."""
+        path = Path("program")
+        binary = BinaryMetadata("ELF", "x86_64", "executable")
+        original = SymbolVersionRequirement('lib,"é".so', "GLIBC_PRIVATE")
+        weak = replace(original, weak=True)
+        moved = replace(original, library="another.so")
+        other = replace(original, version="CXXABI_TM_1")
+        record = {"library": original.library, "version": original.version, "weak": False}
+        for before, after, removed, added in (
+            ((), (original, original), [], [record]),
+            ((original,), (), [record], []),
+            ((original,), (weak,), [record], [dict(record, weak=True)]),
+            ((weak,), (original,), [dict(record, weak=True)], [record]),
+            ((original,), (moved,), [record], [dict(record, library=moved.library)]),
+            ((original,), (other,), [record], [dict(record, version=other.version)]),
+            ((other,), (weak, other, original, moved), [],
+             [dict(record, library=moved.library), record, dict(record, weak=True)]),
+        ):
+            with self.subTest(before=before, after=after):
+                old = ReleaseArtifact(Path("old"), [ArtifactFile(
+                    path, 1, "a", replace(binary, symbol_version_requirements=before),
+                )])
+                new = ReleaseArtifact(Path("new"), [ArtifactFile(
+                    path, 1, "b", replace(binary, symbol_version_requirements=after),
+                )])
+                difference, = compare_artifacts(old, new).semantic_differences
+                self.assertEqual(difference.relative_path, path)
+                self.assertEqual(difference.field, "Symbol version requirement changes")
+                self.assertEqual(json.loads(difference.old_value), removed)
+                self.assertEqual(json.loads(difference.new_value), added)
+                self.assertFalse(difference.potentially_dangerous)
+                self.assertIsNone(difference.severity)
+                self.assertIsNone(difference.warning_message)
 
     def test_elf_loader_metadata_changes(self) -> None:
         """Compare every ELF loader field, architecture, and binary kind in stable order."""

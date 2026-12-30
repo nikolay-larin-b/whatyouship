@@ -6,9 +6,16 @@
 import json
 import re
 from dataclasses import dataclass, field
+from operator import attrgetter
 from pathlib import Path
 
-from whatyouship.model import AppBundleMetadata, BinaryMetadata, ReleaseArtifact, Severity
+from whatyouship.model import (
+    AppBundleMetadata,
+    BinaryMetadata,
+    ReleaseArtifact,
+    Severity,
+    SymbolVersionRequirement,
+)
 
 
 _VERSION_PATTERN = re.compile(r"\s*\d+(?:\s*[.,]\s*\d+)*\s*[.,]?\s*", re.ASCII)
@@ -188,6 +195,19 @@ def _minimum_os_warning(old: str | None, new: str | None) -> str | None:
     return None
 
 
+def _format_requirements(requirements: set[SymbolVersionRequirement]) -> str:
+    """Encode one side of an ELF requirement change in deterministic order.
+
+    :param requirements: Requirements unique to this release.
+    :returns: JSON array of library, version, and weak flag records.
+    """
+    ordered = sorted(requirements, key=attrgetter("library", "version", "weak"))
+    return json.dumps([
+        {"library": item.library, "version": item.version, "weak": item.weak}
+        for item in ordered
+    ], ensure_ascii=False)
+
+
 def _binary_differences(
     path: Path, old: BinaryMetadata, new: BinaryMetadata
 ) -> list[SemanticDifference]:
@@ -281,6 +301,16 @@ def _binary_differences(
                     warning_message=warning_message,
                 )
             )
+    if old.format == "ELF":
+        previous = set(old.symbol_version_requirements)
+        current = set(new.symbol_version_requirements)
+        if previous != current:
+            differences.append(SemanticDifference(
+                path,
+                "Symbol version requirement changes",
+                _format_requirements(previous - current),
+                _format_requirements(current - previous),
+            ))
     return differences
 
 

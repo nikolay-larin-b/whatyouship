@@ -85,6 +85,14 @@ path tags (``[]``) from empty elements (``[""]``). These changes do not assign
 severity or a dangerous flag automatically. Existing PE and Mach-O path and
 dependency display formats are retained.
 
+For ``Symbol version requirement changes``, ``old_value`` encodes only
+removed requirements and ``new_value`` encodes only added requirements.
+Each string contains a JSON array of unique objects with the same ``library``,
+``version`` and ``weak`` fields as in ``inspect``. Decode each string separately
+after reading the report. An empty side is ``"[]"``. Records are sorted by
+library and version as case-sensitive strings, then by weak flag (false first).
+Each affected ELF file contributes one such difference.
+
 .. _binary-diagnostics:
 
 Binary analysis diagnostics

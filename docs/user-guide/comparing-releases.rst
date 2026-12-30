@@ -37,6 +37,17 @@ Interpreter and library-name additions/removals use ``unavailable`` for the
 absent value. Loader metadata changes are informational and carry no automatic
 regression severity or compare failure exit code.
 
+For each ELF file present at the same path in both releases, ``compare``
+reports ``Symbol version requirement changes``. The left side lists removed
+requirements and the right side lists additions. For example, a file can
+still depend on ``libc.so.6`` while replacing ``GLIBC_2.9`` with ``GLIBC_2.17``.
+Any other requirements shared by both releases are omitted from this change.
+
+Changing the library or switching between weak and required removes the old
+declaration and adds the new one. Reordering requirements or repeating an
+identical declaration can change the file hash without producing a semantic
+difference. These changes carry no automatic warning or severity.
+
 Some semantic differences carry a warning and severity. Examples include a
 version downgrade, removal of a version, increased minimum OS, or a transition
 from signed to unsigned. These annotations help review but are not lint

@@ -527,6 +527,50 @@ class ElfInspectorTests(unittest.TestCase):
                     self.assertEqual(rows[0]["interpreter"], data["interpreter"])
                     self.assertEqual(rows[0]["library_name"], data["library_name"])
 
+    def test_compare_symbol_requirements_in_cli_reports(self) -> None:
+        """Show only removed and added requirements in text and JSON reports."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old, new = root / "old", root / "new"
+            old.mkdir()
+            new.mkdir()
+            for directory, version in ((old, "GLIBC_2.9"), (new, "GLIBC_2.17")):
+                (directory / "program").write_bytes(_make_elf(
+                    dependencies=("libc.so.6",),
+                    requirements=(("libc.so.6", (("GLIBC_2.2.5", 0), (version, 2))),),
+                ))
+            for extension in ("json", "txt"):
+                output = root / f"compare.{extension}"
+                self.assertEqual(main(["compare", str(old), str(new), "-o", str(output)]), 0)
+            data = json.loads((root / "compare.json").read_text(encoding="utf-8"))
+            text = (root / "compare.txt").read_text(encoding="utf-8")
+        self.assertEqual(data["schema_version"], 2)
+        change, = data["semantic_differences"]
+        self.assertEqual(change["field"], "Symbol version requirement changes")
+        self.assertIn(change["field"], text)
+        self.assertIn(f"{change['old_value']} -> {change['new_value']}", text)
+        for side, version in (("old_value", "GLIBC_2.9"), ("new_value", "GLIBC_2.17")):
+            self.assertEqual(json.loads(change[side]), [
+                {"library": "libc.so.6", "version": version, "weak": True},
+            ])
+
+    def test_compare_reordered_symbol_requirements(self) -> None:
+        """Keep byte changes separate from group order, entry order and duplicates."""
+        first = ("a.so", (("A_1", 0), ("A_2", 2)))
+        second = ("b.so", (("B_1", 0),))
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old, new = root / "old", root / "new"
+            old.mkdir()
+            new.mkdir()
+            (old / "program").write_bytes(_make_elf(requirements=(first, second)))
+            (new / "program").write_bytes(_make_elf(requirements=(
+                second, ("a.so", (("A_2", 2), ("A_1", 0), ("A_1", 0))),
+            )))
+            report = compare(old, new)
+        self.assertEqual(report.comparison.changed, [Path("program")])
+        self.assertEqual(report.comparison.semantic_differences, [])
+
     def test_compare_elf_loader_changes_in_python_and_cli_reports(self) -> None:
         """Compare real ELF declarations through directory and ZIP operations and CLI reports."""
         old_payload = _make_elf(
@@ -599,7 +643,10 @@ class ElfInspectorTests(unittest.TestCase):
             old, new = root / "old", root / "new"
             old.mkdir()
             new.mkdir()
-            (old / "program").write_bytes(_make_elf(runpath="$ORIGIN/lib", soname="libsample.so.1"))
+            (old / "program").write_bytes(_make_elf(
+                runpath="$ORIGIN/lib", soname="libsample.so.1",
+                requirements=(("a.so", (("A_1", 0),)),),
+            ))
             (new / "program").write_bytes(b"\x7fELF")
             report = compare(old, new)
         self.assertEqual(report.comparison.changed, [Path("program")])

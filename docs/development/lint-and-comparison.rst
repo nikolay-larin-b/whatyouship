@@ -51,6 +51,13 @@ original sequences rather than lint's deduplicated path view. Moving a path
 between tags changes two separate fields. Loader metadata changes carry no
 automatic severity or dangerous flag.
 
+ELF symbol version requirements use set differences over frozen
+``SymbolVersionRequirement`` values. The library, complete version identifier,
+and weak flag all participate in equality. The comparison formats only the
+two set differences in deterministic order and leaves the original tuples
+intact for inspection. Version identifiers are compared literally, including
+non-numeric names such as ``GLIBC_PRIVATE``.
+
 Binary diagnostics are carried on the old and new artifacts. They are neither
 findings nor semantic differences because a parse failure is evidence of
 incomplete analysis, not proof that the shipped product is defective.
