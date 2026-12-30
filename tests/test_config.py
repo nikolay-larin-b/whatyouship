@@ -9,10 +9,28 @@ from dataclasses import asdict
 from pathlib import Path
 
 from whatyouship.config import ElfSymbolVersionsSettings, LintConfiguration, load_config
+from whatyouship.suppressions import IgnoreSettings
 
 
 class ConfigTests(unittest.TestCase):
     """Verify TOML settings and configuration errors."""
+
+    def test_positional_configuration_before_symbol_versions(self) -> None:
+        """Keep ignore in its original positional slot and ABI limits opt-in."""
+        config = LintConfiguration()
+        ignores = (IgnoreSettings("unsigned-binary", "vendor/**"),)
+        legacy = LintConfiguration(
+            config.build_artifacts, config.app_bundle, config.unsigned_app_bundle,
+            config.untrusted_app_bundle_signature, config.invalid_app_bundle_signature,
+            config.incompatible_binary_architecture, config.debug_entitlement,
+            config.developer_runtime_search_path, config.absolute_runtime_search_path,
+            config.unsigned_binary, config.untrusted_binary_signature,
+            config.invalid_binary_signature, config.unsigned_artifact,
+            config.untrusted_artifact_signature, config.invalid_artifact_signature,
+            config.installation_scope, config.license_agreement, ignores,
+        )
+        self.assertEqual(legacy, LintConfiguration(ignore=ignores))
+        self.assertEqual(legacy.elf_symbol_versions, ElfSymbolVersionsSettings())
 
     def test_elf_symbol_policy(self) -> None:
         """Load custom namespaces, deduplicate bans and honor disabled policies."""

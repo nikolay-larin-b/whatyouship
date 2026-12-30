@@ -45,8 +45,8 @@ signed binaries and packages where verification is supported, malformed macOS
 application bundles, incompatible bundled architectures, non-portable runtime
 search paths, inconsistent MSI installation scope, and missing supported
 license metadata. Comparison covers file changes and semantic changes such as
-versions, architectures, dependencies, signatures, bundles, links, and MSI
-scope.
+versions, architectures, dependencies, ELF symbol version requirements,
+signatures, bundles, links, and MSI scope.
 
 The high-level Python API returns the same structured operation results:
 

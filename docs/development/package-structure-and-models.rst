@@ -13,6 +13,10 @@ operation results. ``model.py`` defines format-neutral artifact records.
 the rule protocol, engine, and baseline comparison; ``compare.py`` implements
 release comparison. ``exceptions.py`` defines expected public failures.
 
+``symbol_versions.py`` provides decimal comparison and namespace matching
+for ``compare`` and the ``elf-symbol-versions`` rule. The ELF adapter in
+``binary/elf_versions.py`` extracts and checks the raw declarations.
+
 ``paths.py`` supplies temporary or persistent cache scopes, while ``cache.py``
 implements user-facing persistent-cache inspection and cleanup.
 ``external_tools.py`` and ``macos_tools.py`` centralize executable discovery and
@@ -41,6 +45,11 @@ dependencies, runtime paths, and optional ``SignatureMetadata``. Unsupported
 metadata remains optional rather than adding backend-specific subclasses.
 Separate ``runtime_run_paths``, ``interpreter``, and ``library_name`` fields
 retain loader declarations without conflating ELF RPATH and RUNPATH.
+
+``BinaryMetadata.symbol_version_requirements`` stores an ordered tuple of
+frozen ``SymbolVersionRequirement`` records. Each associates a library with a
+version identifier and its weak flag. The tuple preserves duplicates for
+inspection. Comparison and lint derive their own views from those records.
 
 ``Finding`` is policy output. Its rule ID, relative path, and identity form the
 baseline key; its message and severity explain the current policy result.

@@ -37,3 +37,9 @@ Do not infer success from an empty CSV alone: inspect JSON's
 ``binary_diagnostics`` if analysis completeness is part of your pipeline's
 policy. WhatYouShip itself deliberately does not assign those diagnostics a
 severity.
+
+When checking ELF requirements with ``--baseline``, review both
+``artifact.binary_diagnostics`` and ``baseline.binary_diagnostics``
+in the lint JSON report. If an ELF fails inspection, its requirements are
+unavailable. A previous violation can then appear resolved, or an existing
+violation can appear new if the baseline inspection failed.

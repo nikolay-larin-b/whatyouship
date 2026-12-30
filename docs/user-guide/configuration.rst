@@ -36,6 +36,25 @@ Python callers may pass a path or build an immutable typed configuration:
 The exact TOML contract lives in :ref:`configuration-reference`; typed classes
 are in :doc:`../python-api/data-models`.
 
+Choosing an ELF version policy
+------------------------------
+
+Start with ``whatyouship inspect release.zip`` to review the version names
+declared by the shipped files. Choose limits based on your supported runtime.
+For example, the following policy allows ``GLIBC_2.17``, reports a mandatory
+``GLIBC_2.18`` and rejects even a weak declaration of ``GLIBC_PRIVATE``.
+
+.. code-block:: toml
+
+   [rules.elf-symbol-versions]
+   severity = "error"
+   forbidden = ["GLIBC_PRIVATE"]
+   maximum.GLIBC = "2.17"
+
+Run ``whatyouship lint release.zip --config whatyouship.toml`` to check every
+violation. Add ``--baseline previous.zip`` to gate only new violations.
+See :ref:`elf-symbol-policy` for custom namespaces and namespace bans.
+
 Ignoring an expected finding
 ----------------------------
 

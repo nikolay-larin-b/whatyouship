@@ -8,6 +8,7 @@ import csv
 import io
 import json
 import struct
+import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -41,6 +42,7 @@ def _make_elf(
     soname: str | None = None,
     requirements: tuple[tuple[str, tuple[tuple[str, int], ...]], ...] = (),
     definition: str | None = None,
+    base_address: int = 0,
 ) -> bytes:
     """Construct an ELF header and optional loader segments without a compiler.
 
@@ -56,6 +58,7 @@ def _make_elf(
     :param soname: Optional DT_SONAME library identity.
     :param requirements: Libraries with ordered pairs of version names and flags.
     :param definition: Optional version provided by the file.
+    :param base_address: Virtual address corresponding to file offset zero.
     :returns: Serialized ELF bytes suitable for real LIEF parsing on any host.
     """
     identification = b"\x7fELF" + bytes((1 if bits == 32 else 2, 1 if endian == "<" else 2, 1)) + bytes(9)
@@ -102,13 +105,13 @@ def _make_elf(
         table_offset = offset + len(loader) + (len(dynamic_entries) + 3) * entry_size
         table_offset += 2 * entry_size * (bool(requirements) + (definition is not None))
         if requirements:
-            dynamic_entries.extend(((0x6FFFFFFE, table_offset), (0x6FFFFFFF, len(requirements))))
+            dynamic_entries.extend(((0x6FFFFFFE, base_address + table_offset), (0x6FFFFFFF, len(requirements))))
         if definition is not None:
-            dynamic_entries.extend(((0x6FFFFFFC, table_offset + definition_offset), (0x6FFFFFFD, 1)))
+            dynamic_entries.extend(((0x6FFFFFFC, base_address + table_offset + definition_offset), (0x6FFFFFFD, 1)))
         string_offset = table_offset + len(versions)
         dynamic = b"".join(
             struct.pack(endian + ("II" if bits == 32 else "QQ"), tag, value)
-            for tag, value in [(5, string_offset), (10, len(strings)), *dynamic_entries, (0, 0)]
+            for tag, value in [(5, base_address + string_offset), (10, len(strings)), *dynamic_entries, (0, 0)]
         )
     header = struct.pack(
         endian + ("HHIIIIIHHHHHH" if bits == 32 else "HHIQQQIHHHHHH"),
@@ -124,9 +127,10 @@ def _make_elf(
         if has_dynamic:
             entries.append((2, offset + len(loader), len(dynamic)))
         for kind, position, size in entries:
+            address = base_address + position
             values = (
-                (kind, position, position, position, size, size, 4, 1)
-                if bits == 32 else (kind, 4, position, position, position, size, size, 1)
+                (kind, position, address, address, size, size, 4, 1)
+                if bits == 32 else (kind, 4, position, address, address, size, size, 1)
             )
             segments.append(struct.pack(endian + ("IIIIIIII" if bits == 32 else "IIQQQQQQ"), *values))
     return identification + header + b"".join(segments) + loader + dynamic + versions + (bytes(strings) if has_dynamic else b"")
@@ -147,7 +151,10 @@ class ElfInspectorTests(unittest.TestCase):
         )
         for bits, endian, machine in ((32, "<", 3), (64, "<", 62), (32, ">", 20), (64, ">", 21)):
             with self.subTest(bits=bits, endian=endian):
-                data = _make_elf(machine, bits=bits, endian=endian, requirements=groups)
+                data = _make_elf(
+                    machine, bits=bits, endian=endian, requirements=groups,
+                    base_address=0x400000 if bits == 32 else 0x100000000,
+                )
                 for source in (data, memoryview(data)):
                     self.assertEqual(ElfInspector().inspect(source).symbol_version_requirements, expected)
         for data in (_make_elf(), _make_elf(dependencies=("lib.so",))):
@@ -230,6 +237,12 @@ class ElfInspectorTests(unittest.TestCase):
             self.assertEqual(diagnostic.relative_path, Path("broken"))
             self.assertEqual(diagnostic.format, "ELF")
             self.assertIn("expected 5 groups, parsed 1", diagnostic.reason)
+            policy = LintConfiguration(elf_symbol_versions=ElfSymbolVersionsSettings(
+                forbidden=frozenset({"LIB_1"}),
+            ))
+            result = lint(root, config=policy)
+            self.assertEqual(result.artifact.binary_diagnostics, [diagnostic])
+            self.assertEqual([item.relative_path for item in result.findings], [Path("valid")])
             for args in (["inspect", str(root)], ["lint", str(root), "--fail-on", "warning"],
                          ["compare", str(root), str(root)]):
                 with self.subTest(args=args), contextlib.redirect_stdout(io.StringIO()) as output:
@@ -818,6 +831,50 @@ class ElfInspectorTests(unittest.TestCase):
                     self.assertIn("ELF,x86_64,executable", render_report(report, "csv"))
                     self.assertEqual(lint(source).findings, [])
 
+    def test_archive_version_policy_and_comparison(self) -> None:
+        """Track a raised ABI requirement from ZIP to TAR at the same payload path."""
+        def program(version: str) -> bytes:
+            """Build an ELF with a fixed dependency and a variable version.
+
+            :param version: Required version identifier.
+            :returns: Sectionless ELF payload.
+            """
+            return _make_elf(
+                dependencies=("libc.so.6",),
+                requirements=(("libc.so.6", ((version, 0), ("GLIBC_PRIVATE", 2))),),
+            )
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old, new = root / "old.zip", root / "new.tar"
+            with zipfile.ZipFile(old, "w") as archive:
+                archive.writestr("bin/program", program("GLIBC_2.17"))
+            payload = program("GLIBC_2.34")
+            with tarfile.open(new, "w") as archive:
+                entry = tarfile.TarInfo("bin/program")
+                entry.size = len(payload)
+                archive.addfile(entry, io.BytesIO(payload))
+            policy = root / "policy.toml"
+            policy.write_text(
+                '[rules.elf-symbol-versions]\nforbidden = ["GLIBC_PRIVATE"]\n'
+                'maximum.GLIBC = "2.17"\n', encoding="utf-8",
+            )
+            report = lint(new, baseline=old, config=policy)
+            changes = compare(old, new).comparison.semantic_differences
+        self.assertEqual(report.artifact.binary_diagnostics, [])
+        baseline = report.baseline_comparison
+        assert baseline is not None
+        added, = baseline.new
+        existing, = baseline.existing
+        self.assertEqual(added.relative_path, Path("bin") / "program")
+        self.assertIn("GLIBC_2.34", added.message)
+        self.assertIn("GLIBC_PRIVATE", existing.message)
+        self.assertEqual(baseline.resolved, [])
+        self.assertEqual([item.field for item in changes], [
+            "Symbol version requirement changes", "Maximum symbol version (GLIBC)",
+        ])
+        self.assertEqual((changes[1].old_value, changes[1].new_value), ("2.17", "2.34"))
+
     def test_msi_payloads_receive_elf_analysis(self) -> None:
         """Analyze ELF payloads through MSI's specialized file traversal too."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -825,7 +882,7 @@ class ElfInspectorTests(unittest.TestCase):
             source = root / "release.msi"
             source.write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")
             payload = root / "program"
-            payload.write_bytes(_make_elf())
+            payload.write_bytes(_make_elf(requirements=(("lib.so", (("ABI_1", 2),)),)))
             cached = SimpleNamespace(relative_path=Path("program"), payload_path=payload,
                                      size_bytes=payload.stat().st_size, sha256="digest")
             with (
@@ -835,6 +892,8 @@ class ElfInspectorTests(unittest.TestCase):
             ):
                 report = MsiInspector().inspect(source)
                 self.assertEqual(report.files[0].binary.format, "ELF")
+                self.assertEqual(report.files[0].binary.symbol_version_requirements,
+                                 (SymbolVersionRequirement("lib.so", "ABI_1", True),))
                 payload.write_bytes(b"\x7fELF")
                 report = MsiInspector().inspect(source)
                 self.assertIsNone(report.files[0].binary)

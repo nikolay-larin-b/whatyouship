@@ -13,6 +13,8 @@ Development rules:
 - Keep application and test code cross-platform across Windows, Linux, and macOS. Do not hard-code path separators, platform-specific filesystem locations, shell commands, or OS-specific behavior; use portable Python standard-library abstractions such as `pathlib`, `tempfile`, and `os` instead. Isolate unavoidable platform-specific code behind adapters and explicitly mark or skip platform-specific tests.
 - Communication with the user may be in Russian.
 - Write all project code, comments, docstrings, README content, documentation, error messages, and other user-facing project text in English.
+- Keep `README.md` concise. Focus on the project overview, installation, and a few quick examples. Put specialized examples and technical details in the Sphinx documentation.
+- In `README.md` and the documentation, prioritize platforms in this order when presenting features, artifact formats, examples, and use cases: Windows → macOS → Linux.
 - Use backticks to format inline code, commands, identifiers, and file names.
 - Start Python files with the copyright notice for Nikolay Larin and the `SPDX-License-Identifier: MIT` marker; add a module docstring.
 - Document classes and functions with Sphinx-compatible docstrings. Use reStructuredText fields for parameters, return values, and raised exceptions when applicable.

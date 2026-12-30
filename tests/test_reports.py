@@ -33,7 +33,7 @@ from whatyouship.model import (
     SignatureMetadata,
 )
 from whatyouship.report import CompareReport, InspectReport, LintReport
-from whatyouship.renderers.csv import INSPECT_COLUMNS, LINT_COLUMNS, render_csv
+from whatyouship.renderers.csv import LINT_COLUMNS, render_csv
 
 
 class ReportOutputTests(unittest.TestCase):
@@ -583,8 +583,14 @@ class ReportOutputTests(unittest.TestCase):
         rows = list(csv.DictReader(io.StringIO(raw)))
 
         self.assertEqual(len(rows), 2)
-        self.assertEqual(tuple(rows[0]), INSPECT_COLUMNS)
-        self.assertEqual(INSPECT_COLUMNS[-2:], ("posix_mode", "symbol_version_requirements"))
+        self.assertEqual(tuple(rows[0]), (
+            "relative_path", "size_bytes", "sha256", "binary_format", "architecture",
+            "binary_kind", "file_version", "product_version", "minimum_os_version",
+            "dependencies", "runtime_search_paths", "signature_present", "signature_valid",
+            "signature_trusted", "signature_signer", "signature_timestamp", "signature_team_id",
+            "signature_type", "hardened_runtime", "entitlements", "runtime_run_paths",
+            "interpreter", "library_name", "posix_mode", "symbol_version_requirements",
+        ))
         self.assertEqual(rows[0]["symbol_version_requirements"], "")
         self.assertNotIn("source_path", rows[0])
         self.assertEqual(rows[0]["relative_path"], 'name,"quoted".txt')
