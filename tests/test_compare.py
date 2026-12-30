@@ -90,6 +90,62 @@ class CompareTests(unittest.TestCase):
                 self.assertIsNone(difference.severity)
                 self.assertIsNone(difference.warning_message)
 
+    def test_elf_numeric_maxima(self) -> None:
+        """Compare mandatory maxima across libraries in stable namespace order."""
+        def artifact(versions: tuple[str, ...]) -> ReleaseArtifact:
+            """Build one ELF with distinct providers for the declared versions.
+
+            :param versions: Required identifiers in declaration order.
+            :returns: Artifact containing the ELF and a higher weak version.
+            """
+            requirements = tuple(
+                SymbolVersionRequirement(f"lib{index}.so", name)
+                for index, name in enumerate(versions)
+            ) + (SymbolVersionRequirement("weak.so", "GLIBC_99", True),)
+            binary = BinaryMetadata("ELF", "x86_64", "library",
+                                    symbol_version_requirements=requirements)
+            return ReleaseArtifact(Path("release"), [ArtifactFile(
+                Path("sample.so"), 1, "digest", binary,
+            )])
+
+        old = artifact(("GCC_3.0", "OPENSSL_3.1", "GLIBC_2.9", "GLIBC_2.2.5",
+                        "GLIBCXX_3.4.15", "CXXABI_1.3", "GLIBC_PRIVATE"))
+        new = artifact(("GCC_4.0", "OPENSSL_3.0", "GLIBC_2.17", "GLIBC_2.3",
+                        "GLIBCXX_3.4.9", "CXXABI_1.3.0", "CXXABI_TM_1"))
+        differences = compare_artifacts(old, new).semantic_differences
+        self.assertEqual(differences[0].field, "Symbol version requirement changes")
+        self.assertEqual(differences[1:], [
+            SemanticDifference(Path("sample.so"), f"Maximum symbol version ({name})", before, after)
+            for name, before, after in (
+                ("GLIBC", "2.9", "2.17"), ("GLIBCXX", "3.4.15", "3.4.9"),
+                ("CXXABI", "1.3", "1.3.0"), ("GCC", "3.0", "4.0"),
+                ("OPENSSL", "3.1", "3.0"),
+            )
+        ])
+
+    def test_elf_changes_without_comparable_maxima(self) -> None:
+        """Keep unmatched namespaces, equal maxima and opaque names in the raw delta."""
+        old, new = ReleaseArtifact(Path("old")), ReleaseArtifact(Path("new"))
+        for index, (before, after) in enumerate((
+            (("GLIBC_2.17",), ("GLIBC_2.17", "GLIBC_2.9")),
+            (("GLIBC_02.017",), ("GLIBC_2.17",)),
+            (("GLIBC_2.9",), ("GLIBC_PRIVATE",)),
+            (("GLIBC_ABI_DT_RELR",), ("GLIBC_2.17",)),
+            (("CUSTOM_1", "CXXABI_TM_1"), ("CUSTOM_2", "CXXABI_TM_2")),
+            (("GCC_3",), ()), ((), ("GCC_4",)),
+        )):
+            for artifact, names in ((old, before), (new, after)):
+                binary = BinaryMetadata(
+                    "ELF", "x86_64", "library",
+                    symbol_version_requirements=tuple(
+                        SymbolVersionRequirement("lib.so", name) for name in names
+                    ),
+                )
+                artifact.files.append(ArtifactFile(Path(str(index)), 1, str(index), binary))
+        differences = compare_artifacts(old, new).semantic_differences
+        self.assertEqual([item.field for item in differences],
+                         ["Symbol version requirement changes"] * len(old.files))
+
     def test_elf_loader_metadata_changes(self) -> None:
         """Compare every ELF loader field, architecture, and binary kind in stable order."""
         old_binary = BinaryMetadata(

@@ -48,6 +48,26 @@ declaration and adds the new one. Reordering requirements or repeating an
 identical declaration can change the file hash without producing a semantic
 difference. These changes carry no automatic warning or severity.
 
+When the highest required numeric version changes, ``compare`` also shows
+the previous and current maximum for that file. For example::
+
+   program | Maximum symbol version (GLIBC): 2.9 -> 2.17
+   program | Maximum symbol version (GLIBCXX): 3.4.15 -> 3.4.9
+
+Each maximum covers all libraries in one ELF file and excludes weak
+requirements. Both releases must have a non-weak numeric requirement in
+the same namespace. The supported namespaces are ``GLIBC``, ``GLIBCXX``,
+``CXXABI``, ``GCC`` and ``OPENSSL``. The suffix after the underscore must
+consist entirely of dot-separated ASCII decimal components. Changes to
+``GLIBC_PRIVATE``, ``CXXABI_TM_1`` and custom identifiers remain visible
+in the declaration changes.
+
+Components are compared numerically from left to right. Leading zeros
+are ignored and an extra component sorts higher after an equal prefix,
+so ``2.17.0`` exceeds ``2.17``. A higher maximum can help identify a change
+in build requirements. It carries no automatic warning and cannot establish
+compatibility with a particular operating system.
+
 Some semantic differences carry a warning and severity. Examples include a
 version downgrade, removal of a version, increased minimum OS, or a transition
 from signed to unsigned. These annotations help review but are not lint

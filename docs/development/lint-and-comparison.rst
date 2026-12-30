@@ -58,6 +58,14 @@ two set differences in deterministic order and leaves the original tuples
 intact for inspection. Version identifiers are compared literally, including
 non-numeric names such as ``GLIBC_PRIVATE``.
 
+For changed requirement sets, ``compare`` computes per-file maxima across
+libraries for a fixed list of namespaces. ``symbol_versions`` accepts an
+explicit namespace and parses numeric suffixes independently of ELF and
+comparison policy. ``NumericVersion`` orders each component by significant
+digit count and then by digits, avoiding integer conversion limits. Only
+non-weak declarations contribute to maxima. The source identifiers remain
+intact in the declaration changes.
+
 Binary diagnostics are carried on the old and new artifacts. They are neither
 findings nor semantic differences because a parse failure is evidence of
 incomplete analysis, not proof that the shipped product is defective.

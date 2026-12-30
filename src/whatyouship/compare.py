@@ -16,8 +16,10 @@ from whatyouship.model import (
     Severity,
     SymbolVersionRequirement,
 )
+from whatyouship.symbol_versions import NumericVersion, symbol_version
 
 
+_SYMBOL_NAMESPACES = ("GLIBC", "GLIBCXX", "CXXABI", "GCC", "OPENSSL")
 _VERSION_PATTERN = re.compile(r"\s*\d+(?:\s*[.,]\s*\d+)*\s*[.,]?\s*", re.ASCII)
 
 
@@ -195,6 +197,27 @@ def _minimum_os_warning(old: str | None, new: str | None) -> str | None:
     return None
 
 
+def _maximum_versions(
+    requirements: set[SymbolVersionRequirement],
+) -> dict[str, NumericVersion]:
+    """Find each supported namespace's highest non-weak version in one file.
+
+    :param requirements: All distinct requirements from the file.
+    :returns: Maxima for namespaces with numeric requirements.
+    """
+    maxima = {}
+    for item in requirements:
+        if item.weak:
+            continue
+        for namespace in _SYMBOL_NAMESPACES:
+            version = symbol_version(item.version, namespace)
+            if version is not None:
+                if namespace not in maxima or version > maxima[namespace]:
+                    maxima[namespace] = version
+                break
+    return maxima
+
+
 def _format_requirements(requirements: set[SymbolVersionRequirement]) -> str:
     """Encode one side of an ELF requirement change in deterministic order.
 
@@ -311,6 +334,18 @@ def _binary_differences(
                 _format_requirements(previous - current),
                 _format_requirements(current - previous),
             ))
+            old_maxima = _maximum_versions(previous)
+            new_maxima = _maximum_versions(current)
+            for namespace in _SYMBOL_NAMESPACES:
+                if namespace not in old_maxima or namespace not in new_maxima:
+                    continue
+                if old_maxima[namespace] != new_maxima[namespace]:
+                    differences.append(SemanticDifference(
+                        path,
+                        f"Maximum symbol version ({namespace})",
+                        str(old_maxima[namespace]),
+                        str(new_maxima[namespace]),
+                    ))
     return differences
 
 

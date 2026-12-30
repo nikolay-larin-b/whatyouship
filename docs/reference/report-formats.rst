@@ -93,6 +93,14 @@ after reading the report. An empty side is ``"[]"``. Records are sorted by
 library and version as case-sensitive strings, then by weak flag (false first).
 Each affected ELF file contributes one such difference.
 
+A changed numeric maximum adds a ``Maximum symbol version (GLIBC)``
+difference with the applicable namespace in parentheses. These entries follow
+the file's declaration changes in ``GLIBC``, ``GLIBCXX``, ``CXXABI``, ``GCC``,
+``OPENSSL`` order. ``old_value`` and ``new_value`` are decimal version strings
+without the namespace or leading zeros in individual components. A namespace
+is omitted if either side lacks a non-weak numeric version or if the maxima
+are numerically equal.
+
 .. _binary-diagnostics:
 
 Binary analysis diagnostics

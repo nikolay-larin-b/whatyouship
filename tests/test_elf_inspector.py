@@ -554,6 +554,29 @@ class ElfInspectorTests(unittest.TestCase):
                 {"library": "libc.so.6", "version": version, "weak": True},
             ])
 
+    def test_compare_maximum_symbol_version(self) -> None:
+        """Expose a numeric decrease alongside the raw change in both report formats."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            old, new = root / "old", root / "new"
+            for directory, version in ((old, "GLIBC_2.17"), (new, "GLIBC_2.9")):
+                directory.mkdir()
+                (directory / "program").write_bytes(_make_elf(
+                    requirements=(("libc.so.6", ((version, 0), ("GLIBC_2.34", 2))),),
+                ))
+            report = compare(old, new)
+            text = render_report(report, "text")
+            output = root / "compare.json"
+            self.assertEqual(main(["compare", str(old), str(new), "-o", str(output)]), 0)
+            data = json.loads(output.read_text(encoding="utf-8"))
+        self.assertIn("program | Maximum symbol version (GLIBC): 2.17 -> 2.9", text)
+        self.assertEqual(data["schema_version"], 2)
+        raw, maximum = data["semantic_differences"]
+        self.assertEqual(raw["field"], "Symbol version requirement changes")
+        self.assertEqual(maximum["field"], "Maximum symbol version (GLIBC)")
+        self.assertEqual((maximum["old_value"], maximum["new_value"]), ("2.17", "2.9"))
+        self.assertIsNone(maximum["severity"])
+
     def test_compare_reordered_symbol_requirements(self) -> None:
         """Keep byte changes separate from group order, entry order and duplicates."""
         first = ("a.so", (("A_1", 0), ("A_2", 2)))
