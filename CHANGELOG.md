@@ -7,13 +7,19 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 
-- Added ELF symbol version requirements to the Python API through `BinaryMetadata.symbol_version_requirements`, with binary diagnostics for incomplete or inconsistent requirement tables.
-- Added ELF symbol version requirements to `inspect` text reports, JSON schema v2 binary objects, and a final `symbol_version_requirements` CSV column.
-- Added per-file ELF symbol version requirement changes to `compare` text and JSON reports, including library and weak flag changes while ignoring order and exact duplicates.
-- Added per-file changes in the highest non-weak numeric ELF symbol versions for `GLIBC`, `GLIBCXX`, `CXXABI`, `GCC`, and `OPENSSL` to `compare` reports.
-- Added the `elf-symbol-versions` lint rule with configurable numeric limits, exact identifier bans and namespace bans. No ABI restrictions apply by default.
+- `inspect` now reports ELF symbol version requirements, including the library, original version identifier, and weak flag. The Python API exposes them through `BinaryMetadata.symbol_version_requirements`. Text reports list each declaration, JSON schema v2 adds a `symbol_version_requirements` array to binary objects, and CSV appends a column of the same name.
+- ELF inspection supports version requirements without section headers and reports incomplete or inconsistent requirement tables through `binary_diagnostics`.
+- `compare` now reports added and removed requirements per ELF file, including changes to the library or weak flag. It ignores declaration order and exact duplicates. It also reports changes to the highest non-weak numeric version for `GLIBC`, `GLIBCXX`, `CXXABI`, `GCC`, and `OPENSSL`.
+- The new `elf-symbol-versions` lint rule accepts numeric limits, exact identifier bans, and namespace bans through TOML or `ElfSymbolVersionsSettings`. Numeric limits apply to non-weak requirements. Explicit bans also apply to weak requirements. No ABI restrictions apply by default.
+
+### Changed
+
+- The default `build-artifact-extension` rule now also reports `.exp`, `.pch`, `.ipch`, `.idb`, and `.gch` files and directories. Projects using the default list may see additional findings.
+- Documented the backward compatibility guarantee for the public Python API starting with version 1.0.0. Clarified the scope of release artifact analysis and how TAR and RPM inspection preserves POSIX file modes.
 
 ## [1.0.0] - 2026-12-09
 
@@ -88,7 +94,8 @@ and version numbers follow [PEP 440](https://peps.python.org/pep-0440/).
 
 - Established the Python package, CLI foundation, project conventions, licensing, and test layout that became the first beta.
 
-[Unreleased]: https://github.com/nikolay-larin-b/whatyouship/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/nikolay-larin-b/whatyouship/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/nikolay-larin-b/whatyouship/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b3...v1.0.0
 [0.1.0b3]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b2...v0.1.0b3
 [0.1.0b2]: https://github.com/nikolay-larin-b/whatyouship/compare/v0.1.0b1...v0.1.0b2
