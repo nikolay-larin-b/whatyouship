@@ -7,6 +7,7 @@ from pathlib import Path
 
 import lief
 
+from whatyouship.binary.elf_versions import read_symbol_version_requirements
 from whatyouship.binary.errors import BinaryAnalysisError
 from whatyouship.model import BinaryDependency, BinaryMetadata
 
@@ -105,6 +106,9 @@ class ElfInspector:
                 runtime_run_paths=tuple(runpaths),
                 interpreter=_text(binary.interpreter) if binary.has_interpreter else None,
                 library_name=library_name,
+                symbol_version_requirements=read_symbol_version_requirements(
+                    binary, "<" if header[5] == 1 else ">"
+                ),
             )
         except (RuntimeError, ValueError) as error:
             raise BinaryAnalysisError("ELF", str(error) or type(error).__name__) from error

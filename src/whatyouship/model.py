@@ -115,6 +115,20 @@ class BinaryDependency:
     architectures: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class SymbolVersionRequirement:
+    """Describe a symbol version requested from a shared library.
+
+    :param library: Library name recorded in the requirement.
+    :param version: Original version identifier, including any namespace.
+    :param weak: Whether the requirement is marked as weak.
+    """
+
+    library: str
+    version: str
+    weak: bool = False
+
+
 @dataclass
 class BinaryMetadata:
     """Describe identified binary properties without format-specific fields.
@@ -133,6 +147,8 @@ class BinaryMetadata:
     :param runtime_run_paths: ELF DT_RUNPATH entries, kept separate from RPATH.
     :param interpreter: Requested program interpreter, such as ELF PT_INTERP.
     :param library_name: Runtime shared-library identity, such as ELF DT_SONAME.
+    :param symbol_version_requirements: Required symbol versions in declaration
+        order, including duplicates. Empty when none are reported.
     """
 
     format: str
@@ -147,6 +163,7 @@ class BinaryMetadata:
     runtime_run_paths: tuple[str, ...] = ()
     interpreter: str | None = None
     library_name: str | None = None
+    symbol_version_requirements: tuple[SymbolVersionRequirement, ...] = ()
 
 
 @dataclass

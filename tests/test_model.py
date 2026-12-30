@@ -4,18 +4,33 @@
 """Tests for the release artifact models."""
 
 import unittest
+from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 from whatyouship.model import (
     ArtifactFile,
     ArtifactSignature,
     BinaryAnalysisDiagnostic,
+    BinaryMetadata,
     ReleaseArtifact,
+    SymbolVersionRequirement,
 )
 
 
 class ModelTests(unittest.TestCase):
     """Verify release artifact data can be represented independently."""
+
+    def test_symbol_version_defaults(self) -> None:
+        """Keep all earlier positional arguments and immutable requirement values."""
+        binary = BinaryMetadata("ELF", "x86", "library", None, None, None, None,
+                                (), (), (), None, "lib.so")
+        self.assertEqual(binary.library_name, "lib.so")
+        self.assertEqual(binary.symbol_version_requirements, ())
+        requirement = SymbolVersionRequirement("lib.so", "LIB_1")
+        self.assertFalse(requirement.weak)
+        self.assertEqual(len({requirement, SymbolVersionRequirement("lib.so", "LIB_1")}), 1)
+        with self.assertRaises(FrozenInstanceError):
+            requirement.weak = True
 
     def test_release_artifact_contains_files(self) -> None:
         """Keep a file's path, size, and digest within its release artifact."""

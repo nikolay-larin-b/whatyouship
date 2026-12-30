@@ -62,6 +62,16 @@ unavailable. Optional signature-tool absence produces unknown/unsupported signat
 state, not a malformed-binary diagnostic. Unexpected exceptions propagate so
 defects remain visible.
 
+``binary.elf_versions`` checks LIEF's parsed requirements against the
+dynamic tables using virtual addresses. Both ELF classes use 16-byte
+``Verneed`` and ``Vernaux`` records in the file's byte order. The reader
+checks the group and auxiliary counts, chain termination, record overlap,
+flags, and the original NUL-terminated names within ``DT_STRSZ``. A missing
+table with no declared requirements yields an empty tuple. An inconsistent
+chain raises ``BinaryAnalysisError`` so partial results cannot appear as a
+successful inspection. This check covers the declared chains only. It does
+not resolve individual symbols or verify the libraries available at runtime.
+
 After inspection, ``operations.inspect`` wraps the artifact directly;
 ``operations.lint`` loads/configures rules and may inspect a baseline;
 ``operations.compare`` inspects both artifacts. Renderers run only after these

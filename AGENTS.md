@@ -17,6 +17,9 @@ Development rules:
 - Start Python files with the copyright notice for Nikolay Larin and the `SPDX-License-Identifier: MIT` marker; add a module docstring.
 - Document classes and functions with Sphinx-compatible docstrings. Use reStructuredText fields for parameters, return values, and raised exceptions when applicable.
 - Add type annotations to every new function and method, including tests: annotate parameters other than `self` and `cls`, and always annotate return values.
-- When writing or suggesting a Git commit message, base it strictly on the current diff. Write a concise past-tense subject that identifies the primary technical or behavioral change. Format the body as a past-tense technical bullet list. Each bullet must name the concrete implementation detail, API, expression, rule, or behavior that changed and, when relevant, its resulting effect. Avoid vague summaries and do not mention unchanged behavior.
+- When writing or suggesting a Git commit message, base the description of changes strictly on the current diff.
+  - For a commit linked to an issue, use the exact issue title followed by its number in parentheses as the subject, in the form `<issue title> (#<number>)`. Preserve the title's original tense. After a blank line, write a short past-tense paragraph describing the implementation step completed in this commit. Leave another blank line before the technical bullet list.
+  - For a commit without an issue, write a concise past-tense subject identifying the primary technical or behavioral change. Leave a blank line before the technical bullet list.
+  - In both cases, write the technical bullets in the past tense. Each bullet must name the concrete implementation detail, API, expression, rule, or behavior that changed and, when relevant, its resulting effect. Avoid vague summaries and do not mention unchanged behavior.
 - Do not make Git commits unless explicitly requested by the user.
 - Do not publish packages or upload anything to PyPI.

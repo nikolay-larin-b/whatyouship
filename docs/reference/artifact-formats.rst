@@ -176,6 +176,12 @@ come from ``LC_ID_DYLIB`` when slices agree. Signature verification checks
 signed ranges and embedded special slots in each slice before optional CMS and
 trust evaluation; mixed, ad-hoc, and certificate signatures remain distinct.
 
+The Python API exposes ELF symbol version requirements from ``DT_VERNEED``
+even when section headers are absent. Each declaration retains its library,
+original identifier (including names such as ``GLIBC_PRIVATE``), and weak flag.
+Versions provided by the file through ``DT_VERDEF`` are excluded. Requirements
+alone cannot establish compatibility with a distribution or operating system.
+
 ELF recognition uses the ``\\x7fELF`` magic and checks identification and header
 completeness before parsing with LIEF. Analysis is host-independent and exposes
 architecture and executable/library/other kind, including dynamic and static

@@ -15,11 +15,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import lief
+
 from whatyouship.cli import main
 from whatyouship.binary.elf import ElfInspector
 from whatyouship.binary.errors import BinaryAnalysisError
 from whatyouship.inspectors.msi import MsiInspector
-from whatyouship.model import ArtifactSignature, BinaryDependency, InstallationScope
+from whatyouship.model import ArtifactSignature, BinaryDependency, InstallationScope, SymbolVersionRequirement
 from whatyouship.operations import compare, inspect, lint
 from whatyouship.renderers import render_report
 
@@ -36,6 +38,8 @@ def _make_elf(
     rpath: str | None = None,
     runpath: str | None = None,
     soname: str | None = None,
+    requirements: tuple[tuple[str, tuple[tuple[str, int], ...]], ...] = (),
+    definition: str | None = None,
 ) -> bytes:
     """Construct an ELF header and optional loader segments without a compiler.
 
@@ -49,6 +53,8 @@ def _make_elf(
     :param rpath: Optional DT_RPATH string, including empty path elements.
     :param runpath: Optional DT_RUNPATH string, including empty path elements.
     :param soname: Optional DT_SONAME library identity.
+    :param requirements: Libraries with ordered pairs of version names and flags.
+    :param definition: Optional version provided by the file.
     :returns: Serialized ELF bytes suitable for real LIEF parsing on any host.
     """
     identification = b"\x7fELF" + bytes((1 if bits == 32 else 2, 1 if endian == "<" else 2, 1)) + bytes(9)
@@ -64,7 +70,25 @@ def _make_elf(
             strings.extend(value.encode("utf-8") + b"\0")
     if static_pie:
         dynamic_entries.append((0x6FFFFFFB, 0x08000000))
-    has_dynamic = bool(dynamic_entries)
+    versions = bytearray()
+    symbol_index = 2
+    for index, (library, entries) in enumerate(requirements):
+        step = 16 * (1 + len(entries)) if index + 1 < len(requirements) else 0
+        versions.extend(struct.pack(endian + "HHIII", 1, len(entries), len(strings), 16, step))
+        strings.extend(library.encode() + b"\0")
+        for position, (name, flags) in enumerate(entries):
+            link = 16 if position + 1 < len(entries) else 0
+            versions.extend(struct.pack(
+                endian + "IHHII", 0, flags, symbol_index, len(strings), link
+            ))
+            strings.extend(name.encode() + b"\0")
+            symbol_index += 1
+    definition_offset = len(versions)
+    if definition is not None:
+        versions.extend(struct.pack(endian + "HHHHIII", 1, 0, symbol_index, 1, 0, 20, 0))
+        versions.extend(struct.pack(endian + "II", len(strings), 0))
+        strings.extend(definition.encode() + b"\0")
+    has_dynamic = bool(dynamic_entries or versions)
     count = 1 + int(bool(interpreter)) + int(has_dynamic) if interpreter or has_dynamic else 0
     offset = header_size + count * segment_size
     loader = (
@@ -74,7 +98,13 @@ def _make_elf(
     dynamic = b""
     if has_dynamic:
         entry_size = 8 if bits == 32 else 16
-        string_offset = offset + len(loader) + (len(dynamic_entries) + 3) * entry_size
+        table_offset = offset + len(loader) + (len(dynamic_entries) + 3) * entry_size
+        table_offset += 2 * entry_size * (bool(requirements) + (definition is not None))
+        if requirements:
+            dynamic_entries.extend(((0x6FFFFFFE, table_offset), (0x6FFFFFFF, len(requirements))))
+        if definition is not None:
+            dynamic_entries.extend(((0x6FFFFFFC, table_offset + definition_offset), (0x6FFFFFFD, 1)))
+        string_offset = table_offset + len(versions)
         dynamic = b"".join(
             struct.pack(endian + ("II" if bits == 32 else "QQ"), tag, value)
             for tag, value in [(5, string_offset), (10, len(strings)), *dynamic_entries, (0, 0)]
@@ -86,7 +116,7 @@ def _make_elf(
     )
     segments = []
     if count:
-        total_size = offset + len(loader) + len(dynamic) + (len(strings) if has_dynamic else 0)
+        total_size = offset + len(loader) + len(dynamic) + len(versions) + (len(strings) if has_dynamic else 0)
         entries = [(1, 0, total_size)]
         if interpreter:
             entries.append((3, offset, len(loader)))
@@ -98,11 +128,112 @@ def _make_elf(
                 if bits == 32 else (kind, 4, position, position, position, size, size, 1)
             )
             segments.append(struct.pack(endian + ("IIIIIIII" if bits == 32 else "IIQQQQQQ"), *values))
-    return identification + header + b"".join(segments) + loader + dynamic + (bytes(strings) if has_dynamic else b"")
+    return identification + header + b"".join(segments) + loader + dynamic + versions + (bytes(strings) if has_dynamic else b"")
 
 
 class ElfInspectorTests(unittest.TestCase):
     """Exercise real ELF parsing with portable generated inputs."""
+
+    def test_symbol_versions_without_sections(self) -> None:
+        """Preserve arbitrary identifiers, flags, duplicates and group order."""
+        groups = (
+            ("a.so", (("GLIBC_PRIVATE", 0), ("GLIBC_ABI_DT_RELR", 2), ("CXXABI_TM_1", 3))),
+            ("b.so", (("CUSTOM_1.2", 0), ("CUSTOM_1.2", 0), ("GLIBC_PRIVATE", 0))),
+        )
+        expected = tuple(
+            SymbolVersionRequirement(library, name, bool(flags & 2))
+            for library, entries in groups for name, flags in entries
+        )
+        for bits, endian, machine in ((32, "<", 3), (64, "<", 62), (32, ">", 20), (64, ">", 21)):
+            with self.subTest(bits=bits, endian=endian):
+                data = _make_elf(machine, bits=bits, endian=endian, requirements=groups)
+                for source in (data, memoryview(data)):
+                    self.assertEqual(ElfInspector().inspect(source).symbol_version_requirements, expected)
+        for data in (_make_elf(), _make_elf(dependencies=("lib.so",))):
+            self.assertEqual(ElfInspector().inspect(data).symbol_version_requirements, ())
+
+    def test_provided_versions_are_excluded(self) -> None:
+        """Read only requirements even when LIEF also parses definitions."""
+        for requirements in ((), (("other.so", (("NEEDED_1", 0),)),)):
+            with self.subTest(requirements=requirements):
+                data = _make_elf(file_type=3, requirements=requirements, definition="PROVIDED_1")
+                with lief.logging.level_scope(lief.logging.LEVEL.OFF):
+                    parsed = lief.ELF.parse(data)
+                self.assertEqual(len(parsed.symbols_version_definition), 1)
+                binary = ElfInspector().inspect(data)
+                expected = (SymbolVersionRequirement("other.so", "NEEDED_1"),) if requirements else ()
+                self.assertEqual(binary.symbol_version_requirements, expected)
+
+    def test_version_name_bytes(self) -> None:
+        """Escape invalid UTF-8 bytes after validating the original strings."""
+        data = _make_elf(requirements=(("a.so", (("A_1", 0),)),))
+        binary = ElfInspector().inspect(data.replace(b"A_1", b"\xff_1"))
+        self.assertEqual(binary.symbol_version_requirements[0].version, r"\xff_1")
+
+    def test_inconsistent_symbol_versions(self) -> None:
+        """Reject partial tables even if LIEF reports the declared group count."""
+        data = _make_elf(requirements=(
+            ("a.so", (("A_1", 0), ("A_2", 2))), ("b.so", (("B_1", 0),)),
+        ))
+        pointer = data.index(struct.pack("<Q", 0x6FFFFFFE))
+        count = pointer + 16
+        table = struct.unpack_from("<Q", data, pointer + 8)[0]
+        aux = table + 16
+        for field, offset, fmt, value in (
+            ("no pointer", pointer, "Q", 21),
+            ("no count", count, "Q", 21),
+            ("zero count", count + 8, "Q", 0),
+            ("extra groups", count + 8, "Q", 5),
+            ("missing groups", count + 8, "Q", 1),
+            ("unsupported version", table, "H", 2),
+            ("short chain", table + 12, "I", 0),
+            ("long chain", table + 48 + 12, "I", 16),
+            ("invalid next", table + 12, "I", 256),
+            ("missing library", table + 4, "I", 0),
+            ("missing aux", table + 8, "I", 0),
+            ("invalid aux", table + 8, "I", 256),
+            ("zero entries", table + 2, "H", 0),
+            ("extra entries", table + 2, "H", 3),
+            ("missing entries", table + 2, "H", 1),
+            ("short aux chain", aux + 12, "I", 0),
+            ("long aux chain", aux + 16 + 12, "I", 16),
+            ("invalid link", aux + 12, "I", 256),
+            ("overlap", aux + 12, "I", 32),
+            ("invalid name", aux + 8, "I", 256),
+            ("short string table", pointer - 8, "Q", 13),
+            ("no terminator", len(data) - 1, "B", 88),
+        ):
+            with self.subTest(field=field):
+                damaged = bytearray(data)
+                struct.pack_into("<" + fmt, damaged, offset, value)
+                with self.assertRaises(BinaryAnalysisError):
+                    ElfInspector().inspect(bytes(damaged))
+        for end in (aux + 5, len(data) - 1):
+            with self.assertRaises(BinaryAnalysisError):
+                ElfInspector().inspect(data[:end])
+
+    def test_partial_version_diagnostic(self) -> None:
+        """Keep incomplete version chains out of the model and the CLI lint gate."""
+        data = _make_elf(requirements=(("lib.so", (("LIB_1", 0),)),))
+        damaged = data.replace(struct.pack("<QQ", 0x6FFFFFFF, 1), struct.pack("<QQ", 0x6FFFFFFF, 5))
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "broken").write_bytes(damaged)
+            (root / "valid").write_bytes(data)
+            artifact = inspect(root).artifact
+            files = {file.relative_path.name: file for file in artifact.files}
+            self.assertIsNone(files["broken"].binary)
+            self.assertEqual(files["valid"].binary.symbol_version_requirements,
+                             (SymbolVersionRequirement("lib.so", "LIB_1"),))
+            diagnostic, = artifact.binary_diagnostics
+            self.assertEqual(diagnostic.relative_path, Path("broken"))
+            self.assertEqual(diagnostic.format, "ELF")
+            self.assertIn("expected 5 groups, parsed 1", diagnostic.reason)
+            for args in (["inspect", str(root)], ["lint", str(root), "--fail-on", "warning"],
+                         ["compare", str(root), str(root)]):
+                with self.subTest(args=args), contextlib.redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(main(args), 0)
+                    self.assertIn("broken", output.getvalue())
 
     def test_architectures_classes_and_byte_orders(self) -> None:
         """Normalize common ELF machine names across both ELF classes and byte orders."""

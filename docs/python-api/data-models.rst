@@ -44,6 +44,25 @@ Artifact data
 .. autoclass:: whatyouship.model.BinaryDependency
    :members:
 
+.. autoclass:: whatyouship.model.SymbolVersionRequirement
+   :members:
+
+Read the version declarations for each inspected ELF file with
+``BinaryMetadata.symbol_version_requirements``. For example::
+
+   from whatyouship.operations import inspect
+
+   report = inspect("release.zip")
+   for file in report.artifact.files:
+       if file.binary is None:
+           continue
+       for item in file.binary.symbol_version_requirements:
+           print(file.relative_path, item.library, item.version, item.weak)
+
+The tuple preserves the order and duplicates of the declarations. It is empty
+for ELF files without requirements and for PE and Mach-O files. Check
+``report.artifact.binary_diagnostics`` for files whose analysis failed.
+
 .. autoclass:: whatyouship.model.BinaryEntitlement
    :members:
 
